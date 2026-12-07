@@ -155,22 +155,10 @@ Everything is free and local. Run scripts from the skill folder (paths below are
    every ~3 s, a 3-action hook, titles fit, no rest boxes crossing, every number sourced) and **mark the
    music switch row** (the first "fix" line). **Show the beat sheet to the user and wait for an OK** before
    asking for images.
-4. **Images: library first.** Look at `assets/library/_preview_props.jpg` and `_preview_plates.jpg`, read
-   `assets/library/CATALOG.md`, and copy every plate or prop that fits into `<reel>/assets/img/` (a padlock,
-   a stomach, a thali, tablets, a tray, a map, a molecule, a clock, a mustard / walnut / emerald world…). List them
-   under "Reused from the library" in `IMAGES_NEEDED.md`. Then write one prompt per plate, prop, state and hand
-   that is still missing (rules are at its top; `examples/chai_v4/IMAGES_NEEDED.md` has 23 prompts that worked). The user generates them with a free tool
-   (ChatGPT or Gemini: paste one prompt, download the image, save it with the exact file name) into
-   `<reel>/assets/images_in/`; tell a beginner exactly that. If they said they can't make images, build from the
-   library and code-drawn things only. Never spend credits. Then:
-   - plates: `"$MMPY" scripts/prep_plate.py --all <reel>/assets/images_in <reel>/assets/img` (1080x1920, or an
-     overscan size for travel);
-   - props: `"$MMPY" scripts/cutout.py IN.png <reel>/assets/img/P1_x.png --check`; for pale objects and paper
-     sheets add `--mode color`. **Look at every `_check.png`** (dark + yellow) for halos and holes.
-   - states: check that A and B line up; if not, make one from the other or shift it.
-   - after the reel is approved, add its good new plates and props to `assets/library/` (descriptive names, a
-     row in `CATALOG.md`, originals in `sources/`) and run `"$MMPY" scripts/library_preview.py`, so the next reel
-     needs fewer new images.
+4. **Images & SFX: Persistent Asset Vault first, then Pixabay (`https://pixabay.com/`), AI last.**
+   - **Step 4a (User Vault First):** Ask the user where their central Asset Vault lives (default `H:\mm_assets_vault`, based on their available storage) if not confirmed in this chat yet. Inspect `<vault>/ASSET_VAULT_CATALOG.md`, `asset_catalog.json`, and `_preview_vault_*.jpg` via `scripts/asset_vault.py list --vault <vault>`, AND inspect `assets/library/_preview_props.jpg`, `_preview_plates.jpg`, and `CATALOG.md`. Copy matching PNGs/backdrops/SFX cleanly (`asset_vault.py use ...`) before looking externally.
+   - **Step 4b (Pixabay & Free Stock Before AI):** For every missing PNG cut-out or SFX, FIRST search **Pixabay (`https://pixabay.com/`)** (vectors/illustrations with transparent background & Pixabay Sound Effects, via browser preview or `scripts/asset_vault.py pixabay <query>`) and Wikimedia Commons. Check which downloaded Pixabay options look best with the user, save them, and **register them into the user's Asset Vault** (`scripts/asset_vault.py register --vault <vault> --category png|backdrop|sfx --source pixabay --what "<what it depicts>" --uses "<where it can be reused>"`).
+   - **Step 4c (AI / Code Fallback):** Only write prompts for `IMAGES_NEEDED.md` / run free AI generators when neither the persistent Asset Vault nor Pixabay has a suitable match. Run `scripts/prep_plate.py` (`1080x1920`), `scripts/cutout.py --mode color --check` on opaque cutouts (inspect every `_check.png`), and register EVERY usable generated prop/plate into `<vault>` (`asset_vault.py register ...`) plus `asset_vault.py previews --vault <vault>`, so future chats never recreate the same asset!
 5. **Build** `index.html` (1080x1920, 30 fps) from the beat sheet, using the starter's helpers (`show`,
    `drop`, `roll`, `draw`, `whipIn/Out`, `tiltIn/Out`, `title`) and moves copied from
    `examples/chai_v4/index.html`. Layer order inside a scene: plate → back props → contact shadows → front props
@@ -190,8 +178,7 @@ Everything is free and local. Run scripts from the skill folder (paths below are
 8. **Review, then render once.** Open the live preview for the user: VideoHub `hub_live` if its tools are
    available (AST_BTS, §6), otherwise `npx hyperframes preview` in the reel folder (it opens in the browser; tell
    the user to write notes as "at 0:12, …"). Wait for notes, fix them in code, mark them done. Render only when the user asks. Then:
-   `"$MMPY" scripts/qc_motion.py <render>.mp4` (must PASS), `scripts/contact_sheet.sh <render>.mp4` (compare with
-   `../reference_sheets/`), and `scripts/loudnorm.sh <render>.mp4 <final>.mp4` (−14 LUFS / −1 dBTP on a copy).
+   `"$MMPY" scripts/qc_motion.py <render>.mp4` (must PASS), `scripts/contact_sheet.sh <render>.mp4` (or `win_pipeline.py contact-sheet`), and `win_pipeline.py loudnorm <render>.mp4 <final>.mp4` (`-12.0 LUFS` / `-1.0 dBTP` for clear outdoor mobile Shorts playback, with mastered VO `vo-master` and SFX at `0.10–0.16`).
 
 `source ~/.mm-reels/env.sh` puts Node 22 first for the HyperFrames CLI. Render locally only
 (`npx hyperframes render --output <reel>/<topic>_v1.mp4 --fps 30` in the reel folder, or `hub_render` in AST_BTS), never in the cloud.

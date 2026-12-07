@@ -4,11 +4,10 @@
 
 ## Sound
 
-- Voice 1.00, low ambient bed 0.12–0.14 ducked under the voice, SFX 0.40–0.50.
+- **Voice-first outdoor / YouTube Shorts balance:** Master raw voice-over with `win_pipeline.py vo-master` (highpass `85 Hz`, subtle `+2.5 dB` clarity EQ at `2.8 kHz`, gentle `3:1` speech compression, two-pass `-12.0 LUFS` / `-1.5 dBTP`) and keep `<audio id="vo" data-volume="1.0">`. Keep low ambient BGM bed at `0.08–0.10` ducked under voice, and keep SFX strictly subtle at **`0.10–0.16`** (so crisp accents are heard on headphones without overpowering speech on phone speakers outdoors).
 - An SFX on **every physical event**: whoosh on whips and tilts, tick/clink on each landing coin or pot, paper
-  slide on cards, thud on stamps and tiles, glass crack, door creak, low boom on pink/danger titles, clock ticks.
-- Master to about −14 LUFS with true peak around −0.7 dBTP (reference peaks −0.5 to −0.7 *(m)*; chai demo −2.1).
-  The HyperFrames render comes out quieter (V4: −18.8 LUFS), so loudness-match after rendering with `scripts/loudnorm.sh` (mistakes_and_layout.md, Sound).
+  slide on cards, thud on stamps and tiles, glass crack, door creak, low boom on subtle titles, clock ticks.
+- Master final rendered MP4 via `win_pipeline.py loudnorm` to **`-12.0 LUFS` / `-1.0 dBTP`** so it matches competitive outdoor YouTube Shorts loudness (`scripts/loudnorm.sh` defaults to `-14`, pass `-12` on mobile/Shorts targets).
 
 ### Music follows the story: dark under the problem, calm under the fix (user's rule, V4, 2026-11-23)
 - **Problem part** (Pain → Poke, up to the line where the fix starts): a dark epic bed. V4 used

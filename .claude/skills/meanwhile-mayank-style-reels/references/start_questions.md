@@ -23,8 +23,10 @@ Answer anything they ask back before moving on.
 > 7. **Music:** **use the music in the skill** (default, if it has some), use your own two tracks (one dark, one calm: send the paths),
 >    or no music (sound effects only)
 > 8. **Ending line:** your channel or page name for the last line (e.g. "Follow @yourpage" or "Subscribe to <channel>"). Default: no ending line.
-> 9. **Where to save:** default is a new folder `mm_reels/<topic>_v1` next to where we are working (in the AST_BTS project:
+> 9. **Where to save reel:** default is a new folder `mm_reels/<topic>_v1` next to where we are working (in the AST_BTS project:
 >    `09_Videos/<video ID>/06_Edit/<topic>_v1`).
+> 10. **Persistent Asset Vault (PNGs / Backdrops / Sound Effects):** Which folder/drive should I read from and save reusable PNGs, backdrops, and SFX to across future chats? (Check free drive space first; default: `H:\mm_assets_vault` or your preferred storage path.) Every saved asset stores what it depicts and where it can be reused so nothing needs to be recreated later.
+> 11. **Pixabay First (`https://pixabay.com/`):** For any missing PNG or SFX, I will first check Pixabay / free stock libraries before generating anything with AI. Let me know if you want to review picks or pass a `PIXABAY_API_KEY`.
 
 ---
 
@@ -39,7 +41,7 @@ Answer anything they ask back before moving on.
 |---|---|
 | **a) topic only** | Write the script (`references/script_writing.md`, `templates/SCRIPT_TEMPLATE.md`), sized to the length, in their language. Mark the first "Fix" line (the music switches there). Show it, take changes, then ask them to record it (how-to below). |
 | **b) a script** | Check it against `references/script_writing.md` (opening pain, length in words, a clear Fix line). Suggest fixes; don't rewrite their voice. Then ask them to record it. |
-| **c) a voice-over** | Convert it into the reel: `ffmpeg -i <file> -ar 48000 -b:a 192k <reel>/assets/audio/voiceover.mp3`. Go to SKILL.md Workflow step 2. |
+| **c) a voice-over** | Convert and master it (`scripts/win_pipeline.py new` runs `vo-master` automatically to compress and normalize speech to `-12.0 LUFS` for outdoor Shorts clarity, backing up `voiceover_raw.mp3`). Go to SKILL.md Workflow step 2. |
 
 ### How to record (send this to a beginner who has no recording yet)
 > Record it on your phone in a quiet room (a closet or under a blanket is great), phone about 15 cm from your mouth,

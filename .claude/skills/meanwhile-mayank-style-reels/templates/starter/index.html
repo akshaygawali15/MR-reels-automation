@@ -10,6 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <style>
 @font-face { font-family: "Anton"; src: url("assets/fonts/Anton-Regular.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "Khand"; src: url("assets/fonts/Khand-Bold.ttf") format("truetype"); font-weight: 700; font-display: block; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 1080px; height: 1920px; overflow: hidden; background: #120b06; }
 #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #120b06; font-family: "Anton", sans-serif; }
@@ -29,7 +30,12 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #120b0
       text-shadow: 0 0 18px rgba(255,214,160,.55), 0 2px 6px rgba(0,0,0,.45); }
 .l2-mask { overflow: hidden; padding: 4px 40px 10px 0; margin-right: -40px; }
 .l2 { font-size: 140px; letter-spacing: .03em; line-height: .98; white-space: nowrap; color: transparent;
-      -webkit-background-clip: text; background-clip: text; }
+      -webkit-background-clip: text; background-clip: text; opacity: 0; }
+/* Mixed Devanagari/Marathi + English titles (keeps Devanagari shaping intact and prevents matra clipping) */
+.title.mr .l1, .title.mr .l2 { font-family: "Khand", "Anton", sans-serif; letter-spacing: 0; }
+.title.mr .l1 { line-height: 1.16; }
+.title.mr .l2-mask { padding: 14px 40px 18px 0; margin-top: -10px; }
+.title.mr .l2 { line-height: 1.18; }
 .g-pink   { filter: drop-shadow(0 3px 5px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(253,98,114,.55)); }  .g-pink .l2   { background-image: linear-gradient(180deg,#FE949F 12%,#FD6272 88%); }
 .g-peach  { filter: drop-shadow(0 3px 5px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(253,123,47,.5)); }   .g-peach .l2  { background-image: linear-gradient(180deg,#FEAC70 12%,#FD7B2F 88%); }
 .g-gold   { filter: drop-shadow(0 3px 5px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(252,190,81,.5)); }   .g-gold .l2   { background-image: linear-gradient(180deg,#FDDE99 12%,#FCBE51 88%); }
@@ -134,18 +140,18 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #120b0
 
 <!-- ===== AUDIO =====
   Voice-over:  <audio id="vo"  src="assets/audio/voiceover.mp3" data-start="0" data-duration="<len>" data-volume="1.0"></audio>
-  Music bed:   build it with scripts/music_bed.sh, then
+  Music bed:   build it with scripts/music_bed.sh or win_pipeline.py music-bed, then
                <audio id="bgm" src="assets/audio/bgm_mix.wav" data-start="0" data-duration="<len>" data-volume="1.0"></audio>
-  SFX: one per physical event, 0.30–0.50 volume. riser_clean.mp3 needs data-media-start="1.3". -->
-<audio id="x01" src="assets/audio/metal_click.mp3"  data-start="0.55" data-duration="0.4" data-volume="0.35"></audio>
-<audio id="x02" src="assets/audio/metal_click.mp3"  data-start="0.85" data-duration="0.4" data-volume="0.35"></audio>
-<audio id="x03" src="assets/audio/metal_click.mp3"  data-start="1.15" data-duration="0.4" data-volume="0.35"></audio>
-<audio id="x04" src="assets/audio/boom_low.mp3"     data-start="2.10" data-duration="1.0" data-volume="0.40"></audio>
-<audio id="x05" src="assets/audio/whoosh_soft.mp3"  data-start="3.08" data-duration="0.9" data-volume="0.42"></audio>
-<audio id="x06" src="assets/audio/metal_click.mp3"  data-start="4.25" data-duration="0.3" data-volume="0.40"></audio>
-<audio id="x07" src="assets/audio/swoosh_light.mp3" data-start="4.62" data-duration="0.8" data-volume="0.38"></audio>
-<audio id="x08" src="assets/audio/whoosh_riser.mp3" data-start="6.35" data-duration="1.0" data-volume="0.40"></audio>
-<audio id="x09" src="assets/audio/ding_bell.mp3"    data-start="8.95" data-duration="1.0" data-volume="0.35"></audio>
+  SFX: one per physical event, 0.10–0.16 subtle accent volume (keeps mastered VO clear outdoors). riser_clean.mp3 needs data-media-start="1.3". -->
+<audio id="x01" src="assets/audio/metal_click.mp3"  data-start="0.55" data-duration="0.4" data-volume="0.12"></audio>
+<audio id="x02" src="assets/audio/metal_click.mp3"  data-start="0.85" data-duration="0.4" data-volume="0.12"></audio>
+<audio id="x03" src="assets/audio/metal_click.mp3"  data-start="1.15" data-duration="0.4" data-volume="0.12"></audio>
+<audio id="x04" src="assets/audio/boom_low.mp3"     data-start="2.10" data-duration="1.0" data-volume="0.14"></audio>
+<audio id="x05" src="assets/audio/whoosh_soft.mp3"  data-start="3.08" data-duration="0.9" data-volume="0.14"></audio>
+<audio id="x06" src="assets/audio/metal_click.mp3"  data-start="4.25" data-duration="0.3" data-volume="0.13"></audio>
+<audio id="x07" src="assets/audio/swoosh_light.mp3" data-start="4.62" data-duration="0.8" data-volume="0.13"></audio>
+<audio id="x08" src="assets/audio/whoosh_riser.mp3" data-start="6.35" data-duration="1.0" data-volume="0.14"></audio>
+<audio id="x09" src="assets/audio/ding_bell.mp3"    data-start="8.95" data-duration="1.0" data-volume="0.12"></audio>
 
 </div>
 

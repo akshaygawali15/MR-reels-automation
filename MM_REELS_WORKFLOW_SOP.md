@@ -1,0 +1,80 @@
+# MM-Reels Future Workflow SOP & Master Handoff Guide
+
+## 1. Purpose & New-Chat Startup Protocol (For the AI Agent)
+
+When the user starts a fresh conversation by providing:
+1. The `mm-reels` repository folder or ZIP (`mm-reels.zip`), and
+2. This SOP file (`MM_REELS_WORKFLOW_SOP.md`),
+
+follow this exact startup sequence immediately:
+1. Extract `mm-reels.zip` into the active workspace (if zipped) and read:
+   - `.claude/skills/meanwhile-mayank-style-reels/SKILL.md`
+   - `.claude/skills/meanwhile-mayank-style-reels/scripts/win_pipeline.py`
+   - `.claude/skills/meanwhile-mayank-style-reels/assets/library/CATALOG.md`
+2. Silently run the environment check:
+   ```powershell
+   python .claude/skills/meanwhile-mayank-style-reels/scripts/win_pipeline.py check
+   ```
+   Report missing items only if a required tool fails.
+3. Immediately greet the user (in Marathi, per user language rules) and ask **both**:
+   - **Storage Location for Persistent Asset Vault:** Where should reusable PNGs, backdrops, and Sound Effects be read from and saved across future chats based on their storage (check existing `H:\mm_assets_vault` or ask for their preferred folder path), so previously created/downloaded assets never need to be recreated?
+   - **Reel Inputs:** Ask for their voice-over audio file and written script so work can begin right away, while also confirming mixed Marathi+English titles (or English-only), ending channel screenshot, or custom BGM tracks.
+
+---
+
+## 2. Division of Work: AI vs. User (End-to-End Flow)
+
+| Phase | What the AI Does | What the User Does |
+|---|---|---|
+| **1. Input, Vault Setup & Transcription** | Checks available drives and asks user for their **Persistent Asset Vault** location (default `H:\mm_assets_vault`), inspects `<vault>\ASSET_VAULT_CATALOG.md`, runs `win_pipeline.py new` (creates `<reel>_v1`, converts & masters VO via `vo-master` to `-12.0 LUFS` outdoor clarity), and runs `win_pipeline.py transcribe --lang mr --script <ref>` on CUDA GPU. | Confirms the Asset Vault storage folder and provides the voice-over audio file + written script (plus optional channel screenshot or BGM paths). |
+| **2. Fact Check & Beat Sheet** | Verifies any statistics/govt schemes via web search, plans `BEAT_SHEET.md` (beat every `<= 2 s`, `5+` camera move types, Music Switch marked, rest boxes `y >= 620`), measures all titles via `fit_titles.py --font khand` (`<= 862 px`), and presents the plan. | Reviews the Beat Sheet plan and approves or requests changes. |
+| **3. Visual Assets & SFX (Vault -> Pixabay -> AI)** | **1st:** Searches `<vault>\ASSET_VAULT_CATALOG.md` (`asset_vault.py list`) and `assets/library/` (`27` PNGs, `14` backdrops, `8` SFX). **2nd:** Before AI generation, searches **Pixabay (`https://pixabay.com/`)** & free stock for missing transparent PNGs or SFX (`asset_vault.py pixabay` / browser preview). **3rd:** Generates missing assets locally only if needed, and **registers every new kept PNG/backdrop/SFX into `<vault>`** (`what it depicts` + `where it can be reused`) via `asset_vault.py register`. | Picks/approves Pixabay PNGs/SFX or AI props, or shares custom photos/channel screenshots. |
+| **4. Build & Localhost Live Preview** | Writes `index.html` (`1080x1920`, `30 fps`, `.title.mr` with `Khand-Bold.ttf` for Marathi+English or `Anton` for English), runs `npx hyperframes check --json` (`ok: true`, `0` errors) + `hyperframes snapshot`, and starts live preview (`npx hyperframes preview --foreground --no-open --port 3002`). **Does NOT render yet.** | Watches the entire reel live in the browser at `http://localhost:3002/#project/<reel_name>` (audio + visuals synced). |
+| **5. Timecoded Review & Iterations** | Applies every requested visual, photo, screenshot, or title-style tweak (e.g., testing `0:00-0:09` first before applying to the full reel), re-verifies snapshots and `hyperframes check`. | Gives timecoded review notes (e.g., `"at 1:02 show this hospital photo"`, `"at the end add subscribe screenshot"`) and finally says **"render"**. |
+| **6. Final Render & Mastering** | Renders MP4 (`npx hyperframes render --output renders/<reel>_raw.mp4 --fps 30`), passes `qc_motion.py` (`median/2s >= 6.0`, `still <= 5%`), masters audio via `win_pipeline.py loudnorm` (`-12.0 LUFS` / `-1.0 dBTP` outdoor mobile punch with SFX kept subtle at `0.10–0.16`), and inspects final 1-fps contact sheets. | Approves the final mastered `renders/<reel>.mp4`. |
+| **7. YouTube Launch Pack (Mandatory)** | Researches live web/Google Trends, regional audience psychology, and search behavior for the video's language/region, then delivers **4 upload-ready assets**: (1) Thumbnail concept & high-contrast text, (2) high-CTR Title options, (3) SEO Description with verified sources & required disclaimers, and (4) Related Search Tags. | Copies the 4 researched assets directly into YouTube Studio / Shorts upload alongside `renders/<reel>.mp4`. |
+
+---
+
+## 3. Performance & Compatibility Upgrades Built Into This `mm-reels` Package
+
+To eliminate every bottleneck encountered during the first build on native Windows, the following upgrades are already inside `mm-reels`:
+
+1. **Native Windows Pipeline (`scripts/win_pipeline.py`) — No WSL2 Required:**
+   - Replaces the `zsh`/`bc`-only shell scripts (`check_setup.sh`, `new_reel.sh`, `transcribe.sh`, `music_bed.sh`, `loudnorm.sh`, `contact_sheet.sh`) with one cross-platform Python CLI:
+     - `win_pipeline.py check` — verifies `ffmpeg`, `ffprobe`, `node`, `npx`, `PIL`, `numpy`, `scipy`, CUDA `torch` + `transformers`.
+     - `win_pipeline.py new <dir> --audio <path>` — initializes the reel folder, converts audio, runs `vo-master` (`-12.0 LUFS` speech EQ/compression), and sets composition duration.
+     - `win_pipeline.py vo-master <in> <out.mp3>` — standalone broadcast mobile speech mastering (`highpass 85 Hz`, `2.8 kHz` presence boost, `3:1` compression, `-12.0 LUFS`).
+     - `win_pipeline.py transcribe <audio> <out_dir> --lang mr --script <file>` — runs silence-bounded `openai/whisper-medium` on CUDA GPU directly (`~30-45 s` for an 88 s track, producing `words.tsv` and `align.json`).
+     - `win_pipeline.py music-bed <dark> <calm> <vo> <switch_s> <end_s> <out.wav>` — builds the dark-to-calm sidechain-ducked BGM + preview MP3.
+     - `win_pipeline.py loudnorm <in.mp4> <out.mp4>` — two-pass `-12.0 LUFS / -1.0 dBTP` outdoor-ready loudness mastering with `-c:v copy`.
+     - `win_pipeline.py contact-sheet <video.mp4>` — generates `1 fps`, `10x4` review contact sheets.
+2. **Persistent External Asset Vault & Pixabay-First Lookup (`scripts/asset_vault.py`):**
+   - Stores reusable PNGs, backdrops, and SFX inside the user's chosen external vault (`H:\mm_assets_vault` by default on `H:` drive) with `asset_catalog.json`, `ASSET_VAULT_CATALOG.md`, and `_preview_vault_*.jpg` sheets documenting what each asset depicts and all topics/scenes where it can be reused.
+   - Always searches the Vault first, then searches **Pixabay (`https://pixabay.com/`)** vectors/illustrations/SFX (plus Wikimedia Commons) before generating new AI assets, and registers all newly approved downloads/creations back into the vault.
+3. **Marathi + English Mixed Typography (`Khand-Bold.ttf` + `fit_titles.py --font khand`):**
+   - `Khand-Bold.ttf` (`442` glyphs: `104` Devanagari + `52` Latin letters) is bundled in `assets/fonts/` and `templates/starter/assets/fonts/`.
+   - `templates/starter/index.html` includes `.title.mr` (`letter-spacing: 0` so Devanagari conjuncts and vowel signs never break; `line-height: 1.16/1.18` and generous `.l2-mask` vertical padding so matras never clip under `background-clip: text` gradients), and sets outdoor-friendly subtle SFX default volumes (`0.10–0.16`).
+   - `scripts/fit_titles.py --font khand` measures mixed Marathi+English lines accurately against the `862 px` frame limit.
+4. **Expanded Reusable Asset Library (`27` Props, `14` Backdrops/Screens, `8` SFX):**
+   - Added `hpv_virus_3d.png`, `vaccine_vial_amber.png`, `medical_syringe.png`, `uterus_cervix_3d.png`, `immune_shield_3d.png`, `india_map_paper_green.png`, `biology_burgundy.jpg`, and `immune_indigo.jpg` to `assets/library/` with updated `CATALOG.md` and `_preview_*.jpg` sheets, and mirrored everything plus `hospital_clinic.jpg` and `marathi_factopedia_subscribe_screen.jpg` into `H:\mm_assets_vault`.
+5. **Updated Agent Discovery (`AGENTS.md` / `GEMINI.md`):**
+   - Points any AI agent (`Antigravity`, `Claude Code`, `Gemini CLI`, `Codex`) directly to `win_pipeline.py`, `asset_vault.py` (`H:\mm_assets_vault` default), Pixabay-first sourcing, `-12 LUFS` outdoor audio balance, and `SKILL.md`.
+6. **Mandatory YouTube Upload Launch Pack:**
+   - Every final video delivery must conclude with web/Google Trends research + target audience psychology analysis producing **4 YouTube upload assets**: **Thumbnail** (visual concept + punchy overlay text), **Title**, **Description**, and **Related Tags**.
+
+---
+
+## 4. Reference Case Study: How `hpv_vaccine_v1` Was Built
+
+1. **Setup & Transcription:** Cloned `mm-reels`, verified CUDA Whisper + HyperFrames `0.10.15` + Chrome + FFmpeg, converted `Timeline 13hpv.wav` (`87.63 s`), and aligned `18` phrases / `221` Marathi words.
+2. **Beat Planning & Fact Verification:** Verified India's Feb 28, 2026 free HPV vaccination drive for 14-year-old girls via PIB/MoHFW, mapped `18` scenes (`sA`–`sR`) and `21` titles, and waited for user direction on images.
+3. **Asset Creation:** Reused `11` library items; generated `P1_virus_hpv`, `P2_vaccine_vial`, `P3_syringe` (cut out cleanly via `cutout.py --mode color`); synthesized `B2_biology_burgundy`, `B5_immune_indigo`, `P4_uterus_cervix`, `P5_immune_shield`, and `india_map_paper_green` locally after image-gen quota hit cooldown.
+4. **Live Localhost Review & Revisions:**
+   - Started live preview at `http://localhost:3002/#project/hpv_vaccine_v1` before rendering.
+   - User requested **Marathi Factopedia** YouTube screenshot at the closing Subscribe beat (`84.55–87.65 s`) -> added inside tactile phone frame with animated gold highlight halo on `Subscribed`.
+   - User requested `pg2-hospital.jpg` at `1:02` -> downloaded locally as `hospital_clinic.jpg` and pinned in Scene M with `100% FREE` rubber stamp and zero title overlap.
+   - User asked to test mixed Marathi + English titles on `00:00–00:09` first (`एका साध्या VIRUS मुळे / CANCER होऊ शकतो?`) -> verified `Khand-Bold.ttf` shaping & gradient rendering -> user approved (`"best aata purn kara"`) -> converted all `21` titles.
+5. **Final Render, Outdoor Audio Remaster & QC:** Rendered `30 fps`, passed `qc_motion.py`, upgraded VO mastering (`vo-master` highpass + `2.8 kHz` presence + compression -> `-12.0 LUFS` sustained outdoor punch), dialed SFX down by ~65% (`0.10–0.16`), and normalized final output to `-12.0 LUFS` / `-1.0 dBTP`.
+6. **Persistent Asset Vault Seeded:** Initialized `H:\mm_assets_vault` with `27` transparent PNGs, `14` backdrops/screens, `8` SFX, `asset_catalog.json`, `ASSET_VAULT_CATALOG.md`, and `_preview_vault_*.jpg` sheets.
+6. **YouTube Launch Pack:** Researched 2026 Maharashtra HPV vaccination search trends and parent/health-awareness psychology to generate high-CTR Thumbnail, Title, Description, and Tag packages for Marathi Factopedia.

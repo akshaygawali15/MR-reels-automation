@@ -13,10 +13,17 @@ The render needs Chrome, ffmpeg, Node 22 and Python, so it must run on a compute
 | **Mac** + Claude desktop (Code tab) | yes | yes | **yes (main path)** |
 | **Mac** + Gemini CLI / Antigravity | yes | yes | scripts tested; agent paths below not tested |
 | **Windows**, via **WSL2 Ubuntu** | yes | yes | not tested, same scripts as Linux |
-| **Windows native** (PowerShell) | yes | **no**, use WSL2 | n/a |
+| **Windows native** (PowerShell) | yes | **yes** (via `scripts/win_pipeline.py`) | **yes (verified)** |
 | **Linux** | yes | yes | not tested |
 | **Claude phone app** → Code → this repo (cloud Linux) | yes | yes, slow first setup | see `steps.md` |
 | **Gemini app on phone** | yes, with the Gem in `gemini-mobile/` | **no** | n/a |
+
+## Key Enhancements (MR Reels Automation Fork)
+- **Native Windows Pipeline (`scripts/win_pipeline.py`):** Zero-WSL2 workflow (`check`, `new`, `vo-master`, `transcribe` on CUDA Whisper, `music-bed`, `loudnorm`, `contact-sheet`).
+- **Outdoor YouTube Shorts Audio Balance:** `vo-master` applies highpass, presence EQ (`2.8 kHz`), compression, and `-12.0 LUFS` loudness; SFX stay subtle (`0.10–0.16`) and final renders master to `-12.0 LUFS / -1.0 dBTP`.
+- **Mixed Marathi + English Titles:** Bundled `Khand-Bold.ttf` (`442` Devanagari + Latin glyphs), `.title.mr` CSS, and `fit_titles.py --font khand`.
+- **Persistent Asset Vault & Pixabay-First Lookup (`scripts/asset_vault.py`):** Stores reusable PNGs, backdrops, and SFX in a user-selected directory (e.g. `H:\mm_assets_vault`) with rich descriptions (`what_it_is`, `reusable_for`) and checks Pixabay/free stock before AI generation.
+- **Full Agent SOP (`MM_REELS_WORKFLOW_SOP.md`):** Step-by-step new-chat startup protocol including mandatory YouTube Launch Pack (Thumbnail, Title, Description, Tags).
 
 ## Install
 

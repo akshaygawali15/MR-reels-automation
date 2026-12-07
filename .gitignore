@@ -1,8 +1,17 @@
 .DS_Store
+__pycache__/
+*.pyc
+.cache/
 **/.hyperframes/artifacts/
 **/.hyperframes/cache/
 renders/
+*.mp4
 *.tmp.png
+*_check.png
+**/check.json
+**/assets/audio/voiceover_raw.mp3
+**/assets/images_in/
+.env
 **/.hyperframes/history-id
 **/.hyperframes/video-state.json
 **/.hyperframes/video-state-lock

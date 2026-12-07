@@ -43,6 +43,12 @@ a row below, and re-run the preview step (at the bottom).
 | `wall_clock_with_hands.png` | 798×800 | front | Brass wall clock with fixed hands at ~10:10 | A clock that doesn't need to move |
 | `india_map_paper.png` | 821×1000 | top-down | Printed India map on aged paper, beige land, blue sea | Any India statistic on the walnut desk |
 | `india_map_paper_red.png` | 821×1000 | top-down | Same map, land in crimson, lined up with the plain one | Red fill spreading from a point (clip-path circle reveal) |
+| `india_map_paper_green.png` | 821×1000 | top-down | Same map, land in emerald green, lined up with the plain one | Positive health campaigns / vaccination drives in India |
+| `hpv_virus_3d.png` | ~850×850 | front | Tactile 3D ceramic purple-crimson papillomavirus sphere | Viruses, pathogens, HPV, infections |
+| `vaccine_vial_amber.png` | 342×786 | front | Amber glass medical vaccine vial with teal metallic cap | Vaccines, serums, medical fixes |
+| `medical_syringe.png` | ~960×960 | angled | Clean medical syringe with cyan liquid and steel needle | Vaccination, injections, preventive shots |
+| `uterus_cervix_3d.png` | 790×604 | front | Tactile 3D matte coral-terracotta uterus & cervix model | Women's health, cervical cancer awareness |
+| `immune_shield_3d.png` | 628×793 | front | 3D brushed-brass & glowing-cyan shield with medical cross | Immunity, protection, prevention |
 
 ## Plates (`plates/`, 1080×1920 backgrounds, top 30% kept calm for titles)
 
@@ -57,6 +63,8 @@ a row below, and re-run the preview step (at the bottom).
 | `kitchen_blur.jpg` | Real world (blurred) | Indian home kitchen, morning, empty foreground | Background swaps behind a hand / prop |
 | `office_desk_blur.jpg` | Real world (blurred) | Office desk at evening, city lights | Background swaps, "at work" |
 | `chai_tapri_dusk_blur.jpg` | Real world (blurred) | Roadside chai stall at dusk, string lights | Background swaps, street / outside |
+| `biology_burgundy.jpg` | Jewel tone | Deep dark burgundy macro biology studio plate (dark top 35%) | Viruses, inside-the-body scenes, danger beats |
+| `immune_indigo.jpg` | Jewel tone | Deep jewel-tone indigo cellular plate with cyan glow (dark top 35%) | Immune system, cellular science, defense beats |
 | `walnut_desk_india_map_baked.jpg` | Walnut desk (768×1376) | V3 plate with an India map and tablets **baked in** | Only a quick static beat; for motion use `walnut_desk_top.jpg` + `india_map_paper.png`. Run `scripts/prep_plate.py` before use. |
 
 ## Baked scenes (`baked_scenes/`, 768×1376, the V1 slideshow images)
