@@ -19,10 +19,12 @@ The render needs Chrome, ffmpeg, Node 22 and Python, so it must run on a compute
 | **Gemini app on phone** | yes, with the Gem in `gemini-mobile/` | **no** | n/a |
 
 ## Key Enhancements (MR Reels Automation Fork)
-- **Native Windows Pipeline (`scripts/win_pipeline.py`):** Zero-WSL2 workflow (`check`, `new`, `vo-master`, `transcribe` on CUDA Whisper, `music-bed`, `loudnorm`, `contact-sheet`).
+- **Native Windows Pipeline (`scripts/win_pipeline.py`):** Zero-WSL2 workflow (`check`, `new`, `vo-master`, `transcribe` on CUDA Whisper, `music-bed`, `loudnorm`, `audio-remix`, `contact-sheet`).
+- **JSON Reel Factory (`scripts/build_reel.py`):** Generates full `1080x1920` `0-warning` HyperFrames compositions in `1 s` from a `2-3 KB` `reel_plan.json`, validating Marathi/English titles and pulling vault assets automatically.
+- **5-Second Audio Remix (`win_pipeline.py audio-remix`):** Remixes Voice/SFX/BGM changes directly onto rendered MP4 (`-c:v copy`) without re-rendering video frames.
 - **Outdoor YouTube Shorts Audio Balance:** `vo-master` applies highpass, presence EQ (`2.8 kHz`), compression, and `-12.0 LUFS` loudness; SFX stay subtle (`0.10–0.16`) and final renders master to `-12.0 LUFS / -1.0 dBTP`.
 - **Mixed Marathi + English Titles:** Bundled `Khand-Bold.ttf` (`442` Devanagari + Latin glyphs), `.title.mr` CSS, and `fit_titles.py --font khand`.
-- **Persistent Asset Vault & Pixabay-First Lookup (`scripts/asset_vault.py`):** Stores reusable PNGs, backdrops, and SFX in a user-selected directory (e.g. `H:\mm_assets_vault`) with rich descriptions (`what_it_is`, `reusable_for`) and checks Pixabay/free stock before AI generation.
+- **Persistent Asset Vault & Free/Pixabay Downloader (`scripts/asset_vault.py`):** Stores reusable PNGs, backdrops, and SFX in a user-selected directory (e.g. `H:\mm_assets_vault`) with auto-rebuilt previews, `sync-reel` MD5 deduplication, zero-key Wikimedia SVG->PNG/audio download (`fetch-free`), and optional `PIXABAY_API_KEY`.
 - **Full Agent SOP (`MM_REELS_WORKFLOW_SOP.md`):** Step-by-step new-chat startup protocol including mandatory YouTube Launch Pack (Thumbnail, Title, Description, Tags).
 
 ## Install

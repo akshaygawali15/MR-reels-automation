@@ -334,6 +334,93 @@ def cmd_loudnorm(args):
             print("final", ln.strip())
 
 
+def cmd_audio_remix(args):
+    """Fast audio-only remix onto an existing rendered MP4 (-c:v copy) without re-rendering frames."""
+    import time
+
+    t0 = time.perf_counter()
+    reel = Path(args.reel_dir).resolve()
+    html_text = (reel / "index.html").read_text(encoding="utf-8")
+    in_mp4 = Path(args.in_mp4).resolve()
+    out_mp4 = Path(args.out_mp4).resolve()
+    if in_mp4 == out_mp4:
+        sys.exit("OUT_MP4 must differ from IN_MP4")
+
+    dur_m = re.search(r'data-duration="([\d.]+)"', html_text)
+    comp_dur = float(dur_m.group(1)) if dur_m else ffprobe_duration(str(in_mp4))
+    audio_tags = re.findall(r"<audio\b([^>]*)>", html_text, flags=re.I)
+    if not audio_tags:
+        sys.exit(f"No <audio> tags found in {reel / 'index.html'}")
+
+    def _attr(tag_str: str, key: str, default=None):
+        m_attr = re.search(rf'{key}="([^"]*)"', tag_str)
+        return m_attr.group(1) if m_attr else default
+
+    inputs = []
+    chains = []
+    idx = 0
+    for tag in audio_tags:
+        src_rel = _attr(tag, "src")
+        if not src_rel:
+            continue
+        aud_path = (reel / src_rel).resolve()
+        if not aud_path.exists():
+            continue
+        st = float(_attr(tag, "data-start", "0") or 0)
+        ad_s = _attr(tag, "data-duration")
+        ms_s = _attr(tag, "data-media-start")
+        vol = float(_attr(tag, "data-volume", "1.0") or 1.0)
+        ms_val = float(ms_s) if ms_s else 0.0
+        trim_part = f"atrim=start={ms_val:.3f}"
+        if ad_s:
+            trim_part += f":duration={float(ad_s):.3f}"
+        delay_ms = max(0, int(round(st * 1000)))
+        inputs.extend(["-i", str(aud_path)])
+        chains.append(
+            f"[{idx}:a]aformat=channel_layouts=stereo,aresample=48000,{trim_part},asetpts=PTS-STARTPTS,"
+            f"volume={vol:.4f},adelay={delay_ms}|{delay_ms}[s{idx}]"
+        )
+        idx += 1
+
+    if not chains:
+        sys.exit("No existing <audio> assets resolved on disk.")
+
+    mix_labels = "".join(f"[s{i}]" for i in range(idx))
+    chains.append(
+        f"{mix_labels}amix=inputs={idx}:normalize=0:duration=longest,atrim=0:{comp_dur:.3f},apad=whole_dur={comp_dur:.3f}[mix]"
+    )
+    tmp_mix = out_mp4.with_name(out_mp4.stem + "_mix.tmp.wav")
+    fc_path = out_mp4.with_name(out_mp4.stem + "_fc.tmp.txt")
+    try:
+        fc_path.write_text(";\n".join(chains), encoding="utf-8")
+        run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex_script", str(fc_path), "-map", "[mix]", "-c:a", "pcm_s16le", str(tmp_mix)])
+
+        p = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-i", str(tmp_mix), "-af", f"loudnorm=I={args.lufs}:TP={args.tp}:LRA=5:print_format=json", "-f", "null", "-"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        m = re.search(r"\{\s*\"input_i\"[\s\S]*?\}", p.stderr)
+        if m:
+            j = json.loads(m.group(0))
+            ln_af = (
+                f"loudnorm=I={args.lufs}:TP={args.tp}:LRA=5:measured_I={j['input_i']}:measured_TP={j['input_tp']}:"
+                f"measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true,aresample=48000"
+            )
+        else:
+            ln_af = f"loudnorm=I={args.lufs}:TP={args.tp}:LRA=5,aresample=48000"
+
+        run([
+            "ffmpeg", "-v", "error", "-y", "-i", str(in_mp4), "-i", str(tmp_mix),
+            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-af", ln_af, "-c:a", "aac", "-b:a", "256k", "-shortest", str(out_mp4),
+        ])
+    finally:
+        tmp_mix.unlink(missing_ok=True)
+        fc_path.unlink(missing_ok=True)
+
+    dt = time.perf_counter() - t0
+    print(f"audio-remix finished in {dt:.2f} s -> {out_mp4}")
+
+
 def cmd_contact_sheet(args):
     dur = ffprobe_duration(args.video)
     prefix = args.prefix or str(Path(args.video).with_suffix("")) + "_sheet"
@@ -393,6 +480,14 @@ def main():
     p_ln.add_argument("--lufs", default="-12")
     p_ln.add_argument("--tp", default="-1")
     p_ln.set_defaults(func=cmd_loudnorm)
+
+    p_ar = sub.add_parser("audio-remix")
+    p_ar.add_argument("reel_dir")
+    p_ar.add_argument("in_mp4")
+    p_ar.add_argument("out_mp4")
+    p_ar.add_argument("--lufs", default="-12")
+    p_ar.add_argument("--tp", default="-1")
+    p_ar.set_defaults(func=cmd_audio_remix)
 
     p_cs = sub.add_parser("contact-sheet")
     p_cs.add_argument("video")

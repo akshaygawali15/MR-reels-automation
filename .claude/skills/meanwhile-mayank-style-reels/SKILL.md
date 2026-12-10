@@ -157,28 +157,23 @@ Everything is free and local. Run scripts from the skill folder (paths below are
    asking for images.
 4. **Images & SFX: Persistent Asset Vault first, then Pixabay (`https://pixabay.com/`), AI last.**
    - **Step 4a (User Vault First):** Ask the user where their central Asset Vault lives (default `H:\mm_assets_vault`, based on their available storage) if not confirmed in this chat yet. Inspect `<vault>/ASSET_VAULT_CATALOG.md`, `asset_catalog.json`, and `_preview_vault_*.jpg` via `scripts/asset_vault.py list --vault <vault>`, AND inspect `assets/library/_preview_props.jpg`, `_preview_plates.jpg`, and `CATALOG.md`. Copy matching PNGs/backdrops/SFX cleanly (`asset_vault.py use ...`) before looking externally.
-   - **Step 4b (Pixabay & Free Stock Before AI):** For every missing PNG cut-out or SFX, FIRST search **Pixabay (`https://pixabay.com/`)** (vectors/illustrations with transparent background & Pixabay Sound Effects, via browser preview or `scripts/asset_vault.py pixabay <query>`) and Wikimedia Commons. Check which downloaded Pixabay options look best with the user, save them, and **register them into the user's Asset Vault** (`scripts/asset_vault.py register --vault <vault> --category png|backdrop|sfx --source pixabay --what "<what it depicts>" --uses "<where it can be reused>"`).
-   - **Step 4c (AI / Code Fallback):** Only write prompts for `IMAGES_NEEDED.md` / run free AI generators when neither the persistent Asset Vault nor Pixabay has a suitable match. Run `scripts/prep_plate.py` (`1080x1920`), `scripts/cutout.py --mode color --check` on opaque cutouts (inspect every `_check.png`), and register EVERY usable generated prop/plate into `<vault>` (`asset_vault.py register ...`) plus `asset_vault.py previews --vault <vault>`, so future chats never recreate the same asset!
-5. **Build** `index.html` (1080x1920, 30 fps) from the beat sheet, using the starter's helpers (`show`,
-   `drop`, `roll`, `draw`, `whipIn/Out`, `tiltIn/Out`, `title`) and moves copied from
-   `examples/chai_v4/index.html`. Layer order inside a scene: plate → back props → contact shadows → front props
-   → hands → particles. Above all scenes: a traveller layer, then `#vig`, titles, the overlay. All randomness
-   seeded. Before writing the timeline, reread `references/mistakes_and_layout.md`.
+    - **Step 4b (Zero-Key Free Stock & Pixabay Before AI):** For every missing PNG cut-out or SFX, FIRST run `scripts/asset_vault.py fetch-free "<query>" --kind png|sfx --limit 6` (downloads CC0/Public-Domain transparent Wikimedia SVG->PNGs and audio with zero API key, plus queries `PIXABAY_API_KEY` if set and prints `https://pixabay.com/` browser search URLs). Check approved picks with the user, download via `--download 0 --vault <vault>`, and register them immediately.
+    - **Step 4c (AI / Code Fallback & Auto-Sync):** Only run AI image generators when neither the Vault nor free stock has a match. Run `scripts/prep_plate.py` (`1080x1920`), `scripts/cutout.py --mode color --check` on opaque cutouts, and finish with `scripts/asset_vault.py sync-reel <reel_dir> --vault <vault>` (strips `P1_`/`B5_` prefixes, avoids MD5 duplicates, and auto-rebuilds `_preview_vault_*.jpg`).
+5. **Build** `index.html` (1080x1920, 30 fps) from the beat sheet — **prefer writing a compact `2-3 KB` `reel_plan.json` and generating `index.html` with `scripts/build_reel.py build <reel> --vault <vault>`** (auto-validates titles, resolves vault assets, eliminates duplicate-media lint warnings, and adds soft `.pw-shadow` contact shadows), or customize directly from `templates/starter/index.html` + `examples/chai_v4/index.html`. Layer order inside a scene: plate → back props → `.pw-shadow` contact shadows → front props → hands → particles. Above all scenes: `#vig`, titles, `#overlay`. All randomness seeded. Before finalizing, reread `references/mistakes_and_layout.md`.
 6. **Music bed.** `scripts/music_bed.sh assets/music/bgm_dark_epic.mp3 assets/music/circle_lofi.mp3
    <reel>/assets/audio/voiceover.mp3 <switch_s> <length_s> <reel>/assets/audio/bgm_mix.wav` (any other dark /
    calm pair works; check the calm track's first 10 s for a quiet intro and pass its beat as CALM_START).
    If the skill has no music (a shared copy) and the user has none, skip the bed: the reel runs on voice + SFX.
    Add `<audio id="bgm" src="assets/audio/bgm_mix.wav" … data-volume="1.0">`. Send the user the `_preview.mp3`,
    because the live preview plays only the voice.
-7. **Check without rendering.**
-   - `npx hyperframes check --json > check.json` (never pipe it into `head`), fix every error.
-   - `npx hyperframes snapshot --at <the end of every beat>` and look at each still for overlaps, peeking
-     props, early dots, plate edges, unreadable titles.
+7. **Check selectively without redundant renders.**
+   - `npx hyperframes lint` must report `0` errors (`0` warnings with `build_reel.py`).
+   - After minor timecoded edits (`"at 1:02..."`), inspect only the changed second via `npx hyperframes snapshot --at <sec>` to save time; run full `npx hyperframes check --json > check.json` (UTF-8 `.hyperframes/artifacts/checks/*.json`) once right before final render.
    - Go through `references/mistakes_and_layout.md` item by item.
 8. **Review, then render once.** Open the live preview for the user: VideoHub `hub_live` if its tools are
    available (AST_BTS, §6), otherwise `npx hyperframes preview` in the reel folder (it opens in the browser; tell
    the user to write notes as "at 0:12, …"). Wait for notes, fix them in code, mark them done. Render only when the user asks. Then:
-   `"$MMPY" scripts/qc_motion.py <render>.mp4` (must PASS), `scripts/contact_sheet.sh <render>.mp4` (or `win_pipeline.py contact-sheet`), and `win_pipeline.py loudnorm <render>.mp4 <final>.mp4` (`-12.0 LUFS` / `-1.0 dBTP` for clear outdoor mobile Shorts playback, with mastered VO `vo-master` and SFX at `0.10–0.16`).
+   `"$MMPY" scripts/qc_motion.py <render>.mp4` (must PASS), `scripts/contact_sheet.sh <render>.mp4` (or `win_pipeline.py contact-sheet`), and `win_pipeline.py loudnorm <render>.mp4 <final>.mp4` (`-12.0 LUFS` / `-1.0 dBTP` for clear outdoor mobile Shorts playback, with mastered VO `vo-master` and SFX at `0.10–0.16`). For post-render audio/SFX level adjustments without changing video frames, use `win_pipeline.py audio-remix <reel_dir> <render>.mp4 <final>.mp4` (`~5 s`, `-c:v copy`).
 
 `source ~/.mm-reels/env.sh` puts Node 22 first for the HyperFrames CLI. Render locally only
 (`npx hyperframes render --output <reel>/<topic>_v1.mp4 --fps 30` in the reel folder, or `hub_render` in AST_BTS), never in the cloud.

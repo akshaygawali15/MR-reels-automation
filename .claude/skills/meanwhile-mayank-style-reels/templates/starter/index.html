@@ -20,8 +20,10 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #120b0
 .cam { position: absolute; inset: 0; }
 .bg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
 .ruled { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 40px, rgba(70,45,0,.07) 40px 41px); }
-.pw { position: absolute; filter: drop-shadow(0 22px 26px rgba(0,0,0,.45)) drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
-.pw img { display: block; width: 100%; height: auto; }
+.pw { position: absolute; }
+.pw-shadow { position: absolute; left: 12%; right: 12%; bottom: -6%; height: 16%; border-radius: 50%;
+              background: radial-gradient(ellipse at center, rgba(0,0,0,.48) 0%, rgba(0,0,0,0) 72%); pointer-events: none; }
+.pw img { position: relative; display: block; width: 100%; height: auto; }
 
 /* ---------- titles: Anton, x 97, Line 1 92 px cream, Line 2 140 px gradient + glow ---------- */
 #titles { position: absolute; inset: 0; z-index: 85; pointer-events: none; }
@@ -82,12 +84,12 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #120b0
 <!-- ===== A 0.00–3.30  mustard notebook: coins drop & stack into a column, punch-in (drop & settle, stack) ===== -->
 <div id="sA" class="scene"><div class="cam" id="camA">
   <img class="bg" src="assets/img/B11_mustard_paper.jpg" alt=""><div class="ruled"></div>
-  <div class="pw" id="c0" style="left:360px; top:1400px; width:360px;"><img src="assets/img/demo_coin.png" alt=""></div>
-  <div class="pw" id="c1" style="left:360px; top:1370px; width:360px;"><img src="assets/img/demo_coin.png" alt=""></div>
-  <div class="pw" id="c2" style="left:360px; top:1340px; width:360px;"><img src="assets/img/demo_coin.png" alt=""></div>
-  <div class="pw" id="c3" style="left:360px; top:1310px; width:360px;"><img src="assets/img/demo_coin.png" alt=""></div>
-  <div class="pw" id="c4" style="left:360px; top:1280px; width:360px;"><img src="assets/img/demo_coin.png" alt=""></div>
-  <div class="pw" id="c5" style="left:360px; top:1250px; width:360px;"><img src="assets/img/demo_coin.png" alt=""></div>
+  <div class="pw" id="c0" style="left:360px; top:1400px; width:360px;"><div class="pw-shadow"></div><img id="c0_img" src="assets/img/demo_coin.png" data-start="0" data-duration="3.30" alt=""></div>
+  <div class="pw" id="c1" style="left:360px; top:1370px; width:360px;"><div class="pw-shadow"></div><img id="c1_img" src="assets/img/demo_coin.png" data-start="0.3" data-duration="3.00" alt=""></div>
+  <div class="pw" id="c2" style="left:360px; top:1340px; width:360px;"><div class="pw-shadow"></div><img id="c2_img" src="assets/img/demo_coin.png" data-start="0.6" data-duration="2.70" alt=""></div>
+  <div class="pw" id="c3" style="left:360px; top:1310px; width:360px;"><div class="pw-shadow"></div><img id="c3_img" src="assets/img/demo_coin.png" data-start="0.9" data-duration="2.40" alt=""></div>
+  <div class="pw" id="c4" style="left:360px; top:1280px; width:360px;"><div class="pw-shadow"></div><img id="c4_img" src="assets/img/demo_coin.png" data-start="1.2" data-duration="2.10" alt=""></div>
+  <div class="pw" id="c5" style="left:360px; top:1250px; width:360px;"><div class="pw-shadow"></div><img id="c5_img" src="assets/img/demo_coin.png" data-start="1.5" data-duration="1.80" alt=""></div>
 </div></div>
 
 <!-- ===== B 3.10–6.70  walnut desk: whip in, counter plate rolls to 57 %, evidence card slides up (counter, card) ===== -->
@@ -110,7 +112,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #120b0
 <div id="sC" class="scene"><div class="cam" id="camC"><div class="shake" style="position:absolute; inset:0;">
   <img class="bg" src="assets/img/B10_emerald_tiles.jpg" alt="">
   <div class="spot" id="spotC" style="left:340px; top:900px; width:640px; height:640px;"></div>
-  <div class="pw" id="coinC" style="left:480px; top:1110px; width:360px;"><img src="assets/img/demo_coin.png" alt=""></div>
+  <div class="pw" id="coinC" style="left:480px; top:1110px; width:360px;"><div class="pw-shadow"></div><img id="coinC_img" src="assets/img/demo_coin.png" data-start="6.40" data-duration="3.60" alt=""></div>
   <svg style="position:absolute; inset:0; width:1080px; height:1920px; overflow:visible;" viewBox="0 0 1080 1920">
     <defs><filter id="fShadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".35"/></filter>
       <filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
