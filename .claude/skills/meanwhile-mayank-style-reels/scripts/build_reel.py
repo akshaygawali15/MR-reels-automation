@@ -141,6 +141,16 @@ def resolve_and_copy_asset(filename: str, dest_dir: Path, vault_dir: Path | None
     sys.exit(f"Missing asset '{filename}' (checked reel folder, vault={vault_dir}, and skill library)")
 
 
+def copy_three_vendor(reel_dir: Path):
+    src_dir = SKILL_DIR / "assets" / "vendor" / "three"
+    dst_dir = reel_dir / "assets" / "vendor" / "three"
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    for fname in ("three.module.min.js", "three.core.min.js", "mm_three.js", "LICENSE"):
+        src = src_dir / fname
+        if src.exists():
+            shutil.copy2(src, dst_dir / fname)
+
+
 def validate_titles(titles: list[dict], title_mode: str) -> dict:
     font_key = "khand" if title_mode == "mr" else "anton"
     font_path, ls1, ls2 = fit_titles.FONT_MAP[font_key]
@@ -199,6 +209,7 @@ def build_html(plan: dict, reel_dir: Path, vault_dir: Path | None) -> str:
 
     scenes_html = []
     js_lines = []
+    three_specs = []
     img_idx = 0
 
     for sc in plan.get("scenes", []):
@@ -285,6 +296,32 @@ def build_html(plan: dict, reel_dir: Path, vault_dir: Path | None) -> str:
                     js_lines.append(f'tl.fromTo("#{ar["id"]}_head", {{ scale: 0, opacity: 0, transformOrigin: "50% 50%" }}, {{ scale: 1, opacity: 1, duration: 0.15, ease: "back.out(3)" }}, {ast + adur:.2f});')
             inner.append('  <svg style="position:absolute; inset:0; width:1080px; height:1920px; overflow:visible;" viewBox="0 0 1080 1920">\n' + "\n".join(svg_items) + "\n  </svg>")
 
+        th_items = sc.get("three3d") or []
+        if isinstance(th_items, dict):
+            th_items = [th_items]
+        for th_i, th in enumerate(th_items):
+            th_id = th.get("id", f"th_{sid}_{th_i}")
+            th_st = float(th.get("start", st))
+            th_en = float(th.get("end", en if en is not None else dur))
+            th_dur = max(0.1, th_en - th_st)
+            th_l = int(th.get("left", 90))
+            th_t = int(th.get("top", 640))
+            th_w = int(th.get("width", 900))
+            th_h = int(th.get("height", 900))
+            inner.append(
+                f'  <canvas class="three-layer clip" id="{html.escape(th_id)}" data-start="{th_st:.2f}" data-duration="{th_dur:.2f}" '
+                f'style="position:absolute; left:{th_l}px; top:{th_t}px; width:{th_w}px; height:{th_h}px; pointer-events:none;"></canvas>'
+            )
+            three_specs.append({
+                "id": th_id,
+                "preset": th.get("preset", "globe"),
+                "start": th_st,
+                "end": th_en,
+                "width": th_w,
+                "height": th_h,
+                "options": th.get("options", {}),
+            })
+
         ph = sc.get("phone_screen")
         if ph:
             ph_src = resolve_and_copy_asset(ph["src"], img_dir, vault_dir, "bg")
@@ -370,6 +407,17 @@ def build_html(plan: dict, reel_dir: Path, vault_dir: Path | None) -> str:
         audio_tags.append(
             f'<audio id="x{i:02d}" src="assets/audio/{html.escape(s_file)}"{ms} '
             f'data-start="{float(sfx["start"]):.2f}" data-duration="{float(sfx.get("dur", 0.9)):.2f}" data-volume="{vol:.2f}"></audio>'
+        )
+
+    three_module_block = ""
+    if three_specs:
+        copy_three_vendor(reel_dir)
+        specs_json = json.dumps(three_specs, ensure_ascii=False)
+        three_module_block = (
+            '\n<script type="module">\n'
+            'import { initThreeSpecs } from "./assets/vendor/three/mm_three.js";\n'
+            f'initThreeSpecs({specs_json});\n'
+            '</script>'
         )
 
     return f"""<!doctype html>
@@ -535,8 +583,9 @@ function shake(cam, t, px, dur) {{
 {chr(10).join(js_lines)}
 
 tl.set({{}}, {{}}, END);
+tl.eventCallback("onUpdate", () => {{ if (window.MM3D_SEEK) window.MM3D_SEEK(tl.time()); }});
 window.__timelines["main"] = tl;
-</script>
+</script>{three_module_block}
 </body>
 </html>
 """
@@ -548,6 +597,7 @@ def main():
 
     p_init = sub.add_parser("init-plan")
     p_init.add_argument("out_json", nargs="?", default="reel_plan.json")
+    p_init.add_argument("--with-3d", action="store_true", help="Include Three.js 3D preset scenes in sample plan")
 
     p_build = sub.add_parser("build")
     p_build.add_argument("reel_dir")
@@ -556,7 +606,34 @@ def main():
 
     args = ap.parse_args()
     if args.cmd == "init-plan":
-        Path(args.out_json).write_text(json.dumps(SAMPLE_PLAN, indent=2, ensure_ascii=False), encoding="utf-8")
+        plan_out = json.loads(json.dumps(SAMPLE_PLAN))
+        if args.with_3d:
+            plan_out["scenes"][0]["props"] = []
+            plan_out["scenes"][0]["three3d"] = {
+                "id": "thGlobeA",
+                "preset": "globe",
+                "start": 0.0,
+                "end": 3.2,
+                "left": 90,
+                "top": 650,
+                "width": 900,
+                "height": 900,
+                "options": {"color": "#1c6e8c", "wireColor": "#fcbe51", "ringColor": "#71fafd"},
+            }
+            plan_out["scenes"][1]["counters"] = []
+            plan_out["scenes"][1]["cards"][0]["top"] = 1380
+            plan_out["scenes"][1]["three3d"] = {
+                "id": "thBarsB",
+                "preset": "bar_chart",
+                "start": 3.0,
+                "end": 6.0,
+                "left": 90,
+                "top": 610,
+                "width": 900,
+                "height": 700,
+                "options": {"values": [0.35, 0.72, 1.0], "colors": ["#e3243b", "#fcbe51", "#3be07a"]},
+            }
+        Path(args.out_json).write_text(json.dumps(plan_out, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"Wrote sample plan -> {args.out_json}")
         return
 
