@@ -64,6 +64,9 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #120b0
 .pin { position: absolute; left: 290px; top: -22px; width: 44px; height: 44px; border-radius: 50%;
        background: radial-gradient(circle at 35% 35%, #ff8a8a, #d0182b 55%, #7a0613); box-shadow: 0 8px 10px rgba(0,0,0,.45); }
 .spot { position: absolute; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(255,226,140,.55), rgba(255,200,80,0)); }
+.hook-badge { position: absolute; display: inline-block; padding: 10px 26px; border-radius: 14px; font-family: "Khand", "Anton", sans-serif;
+              font-size: 46px; font-weight: 700; letter-spacing: .04em; line-height: 1.1; color: #FFF8E7; background: #D91E36;
+              border: 3px solid #FCBE51; box-shadow: 0 12px 24px rgba(0,0,0,.45); transform: rotate(-2deg); pointer-events: none; }
 
 /* ---------- notebook overlay: top vignette, crease at 62.5%, 7 holes, grain ---------- */
 #vig { position: absolute; inset: 0; z-index: 70; pointer-events: none;
@@ -181,16 +184,29 @@ function drop(sel, t, rot, dur) {            /* drop & settle: starts far above 
   tl.fromTo(sel + " img", { filter: "blur(6px)" }, { filter: "blur(0px)", duration: dur, ease: "power4.in" }, t);
   tl.fromTo(sel, { scaleY: 0.86, scaleX: 1.06 }, { scaleY: 1, scaleX: 1, duration: 0.16, ease: "power2.out" }, t + dur);
 }
+function snap(sel, t, rot, dur) {            /* Zero-Empty Frame 0 hero pop: visible at scale 0.88 on t=0, punches smoothly */
+  dur = dur || 0.34;
+  tl.fromTo(sel, { scale: 0.88, rotation: rot || 0, opacity: 1 }, { scale: 1.04, rotation: 0, duration: dur, ease: "back.out(1.7)" }, t);
+  tl.to(sel, { scale: 1, duration: 0.18, ease: "power2.out" }, t + dur);
+}
 function roll(sel, idx, t, dur) {             /* split-flap digit roll with motion blur; idx 10-19 = digit idx-10 after a full turn */
   tl.set(sel, { filter: "blur(4px)" }, t);
   tl.to(sel, { y: -idx * ROW, duration: dur, ease: "power3.out" }, t);
   tl.to(sel, { filter: "blur(0px)", duration: 0.12 }, t + dur - 0.12);
 }
 function draw(sel, t, dur, ease) { tl.set(sel, { opacity: 1 }, t); tl.to(sel, { strokeDashoffset: 0, duration: dur, ease: ease || "power2.inOut" }, t); }
-function title(id, tIn, tL2, tOut, instant) {   /* Line 1 on the phrase, Line 2 on the stressed word, out before the next shot */
+function title(id, tIn, tL2, tOut, instant) {   /* Line 1 on the phrase, Line 2 on the stressed word; instant=true renders full hook at t=0 */
   tl.set(id, { opacity: 1 }, tIn);
-  if (!instant) tl.from(id + " .l1", { opacity: 0, y: 8, duration: 0.2, ease: "power2.out" }, tIn);
-  tl.fromTo(id + " .l2", { yPercent: 140, opacity: 0, filter: "blur(8px)" }, { yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power3.out" }, tL2);
+  if (instant) {
+    tl.set(id + " .l1", { opacity: 1, y: 0 }, tIn);
+    tl.set(id + " .l2", { opacity: 1, yPercent: 0, filter: "blur(0px)" }, tIn);
+    if (tL2 > tIn + 0.05) {
+      tl.fromTo(id + " .l2", { scale: 1, transformOrigin: "0% 50%" }, { scale: 1.05, duration: 0.14, yoyo: true, repeat: 1, ease: "power2.out" }, tL2);
+    }
+  } else {
+    tl.from(id + " .l1", { opacity: 0, y: 8, duration: 0.2, ease: "power2.out" }, tIn);
+    tl.fromTo(id + " .l2", { yPercent: 140, opacity: 0, filter: "blur(8px)" }, { yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power3.out" }, tL2);
+  }
   if (tOut) tl.to(id, { opacity: 0, duration: 0.12 }, tOut);
 }
 
@@ -267,11 +283,12 @@ shake("#camC", 8.95, 9, 0.24);                                /* impact on the d
 look("#camC", 9.35, 600, 1240, 1.0, 0.60, "power2.inOut");   /* recap: pull back to the whole set */
 
 /* ===== titles ===== */
-title("#T1", 0.15, 0.95, 3.00);
+title("#T1", 0.00, 0.95, 3.00, true);
 title("#T2", 3.50, 4.80, 6.30);
 title("#T3", 6.90, 7.60, null);
 
 tl.set({}, {}, END);
+tl.seek(0);
 window.__timelines["main"] = tl;
 </script>
 </body>

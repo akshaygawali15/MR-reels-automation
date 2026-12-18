@@ -115,7 +115,7 @@ still apply.
 | New set or camera framing | 12–13 | one every ~3 s |
 | Title pairs | 9–15 | one pair per spoken phrase |
 | Longest time with no picture change | ~1.5 s | ≤ 2 s |
-| Hook | 3 setups with an action in the first 4 s | 3 actions before the question title lands |
+| Hook | **Zero-Empty Frame 0 + 3 quick beats inside 4 s** | Main prop (`snap` or 3D `instantFrame0`) + Title L1 & L2 **visible at `t = 0.00 s`** (`instant: true`), followed by 2 rapid moves/reveals |
 
 Clear the title (0.12 s fade) just before a transition; the next Line 1 comes 0.1–0.3 s after the new shot settles.
 
@@ -140,22 +140,9 @@ Clear the title (0.12 s fade) just before a transition; the next Line 1 comes 0.
 
 Everything is free and local. Run scripts from the skill folder (paths below are relative to it).
 
-1. **Start the reel** (done by `start`, §0). `scripts/new_reel.sh <reel_folder> <seconds>` copies the starter
-   composition, Anton, grain, the world plates, the SFX and the four templates. Default folder: `mm_reels/<topic>_v1`
-   in the current working folder (in AST_BTS: `09_Videos/<ID>/06_Edit/<topic>_v1`). Bring the voice-over in with
-   `ffmpeg -i <their file> -ar 48000 -b:a 192k <reel_folder>/assets/audio/voiceover.mp3` (any format works).
-   Never reuse an old folder: each attempt is a new `_vN`.
-2. **Voice first.** `scripts/transcribe.sh <reel_folder>/assets/audio/voiceover.mp3 <reel_folder>/transcript`
-   writes `words.tsv` (start, end, word). Find the pauses between phrases; they are the beat boundaries.
-   If it warns that a word lasts over 1.5 s, whisper lost sync there (it did on the chai voice at 17–30 s):
-   re-run that span alone as it prints, and add the offset back.
-3. **Beat sheet before any image** (`BEAT_SHEET.md`, one row per beat): time, spoken words, title L1 / L2 and
-   colour, set, what moves (a move from `references/motion_vocabulary.md`), camera (`move → target (on "word")`,
-   from `references/camera_to_explain.md`), SFX, and the rest box
-   (x, y, width) of every object that comes to rest. Tick the checklist at its bottom (≤ 2 s gaps, a framing
-   every ~3 s, a 3-action hook, titles fit, no rest boxes crossing, every number sourced) and **mark the
-   music switch row** (the first "fix" line). **Show the beat sheet to the user and wait for an OK** before
-   asking for images.
+1. **Start the reel** (done by `start`, §0). `scripts/new_reel.sh <reel_folder> <seconds>` or `win_pipeline.py new <reel_folder> --audio <path>` copies the starter templates and runs `vo-master` (trims opening/trailing dead air to `0.00 s` and levels speech to `-12.0 LUFS` for outdoor mobile clarity). Never reuse an old folder: each attempt is a new `_vN`. Preserve the creator's natural reel duration — do not artificially shorten content.
+2. **Voice first.** `scripts/transcribe.sh` / `win_pipeline.py transcribe` writes `words.tsv` (start, end, word). Find the pauses between phrases; they are the beat boundaries. If any word spans `> 1.5 s`, re-run that span.
+3. **Beat sheet before any image** (`BEAT_SHEET.md`, one row per beat): time, spoken words, title L1 / L2 and colour, set, what moves, camera (`move → target (on "word")`), SFX, and rest box (`x, y, width`). Plan an **instant Frame-0 visual + bold L1/L2 title at `0.00 s`** (for mute Shorts scrollers), insert **mid-video re-hooks every `8–12 s`**, mark **★ Music Switch** on the first Fix line, and keep the closing subscribe card compact (`1.5–2 s` over final payoff — Zero-Drop Ending). Show the beat sheet and wait for an OK before making images.
 4. **Images & SFX: Persistent Asset Vault first, then Pixabay (`https://pixabay.com/`), AI last.**
    - **Step 4a (User Vault First):** Ask the user where their central Asset Vault lives (default `H:\mm_assets_vault`, based on their available storage) if not confirmed in this chat yet. Inspect `<vault>/ASSET_VAULT_CATALOG.md`, `asset_catalog.json`, and `_preview_vault_*.jpg` via `scripts/asset_vault.py list --vault <vault>`, AND inspect `assets/library/_preview_props.jpg`, `_preview_plates.jpg`, and `CATALOG.md`. Copy matching PNGs/backdrops/SFX cleanly (`asset_vault.py use ...`) before looking externally.
     - **Step 4b (Zero-Key Free Stock & Pixabay Before AI):** For every missing PNG cut-out or SFX, FIRST run `scripts/asset_vault.py fetch-free "<query>" --kind png|sfx --limit 6` (downloads CC0/Public-Domain transparent Wikimedia SVG->PNGs and audio with zero API key, plus queries `PIXABAY_API_KEY` if set and prints `https://pixabay.com/` browser search URLs). Check approved picks with the user, download via `--download 0 --vault <vault>`, and register them immediately.
@@ -168,8 +155,9 @@ Everything is free and local. Run scripts from the skill folder (paths below are
    If the skill has no music (a shared copy) and the user has none, skip the bed: the reel runs on voice + SFX.
    Add `<audio id="bgm" src="assets/audio/bgm_mix.wav" … data-volume="1.0">`. Send the user the `_preview.mp3`,
    because the live preview plays only the voice.
-7. **Check selectively without redundant renders.**
+7. **Hook Gate & Selective Checks (before showing preview or rendering).**
    - `npx hyperframes lint` must report `0` errors (`0` warnings with `build_reel.py`).
+   - **Mandatory Hook Gate (`0–3 s` Mute Scroller Test):** Run `npx hyperframes snapshot --at 0.0,0.25,1.20 --no-end` and inspect visually: Frame `0.0 s` MUST already display the hero prop (`snap` or 3D `instantFrame0`), full 2-line hook title (`instant: true`), and clear `hook_badge` if used — never empty paper!
    - After minor timecoded edits (`"at 1:02..."`), inspect only the changed second via `npx hyperframes snapshot --at <sec>` to save time; run full `npx hyperframes check --json > check.json` (UTF-8 `.hyperframes/artifacts/checks/*.json`) once right before final render.
    - Go through `references/mistakes_and_layout.md` item by item.
 8. **Review, then render once.** Open the live preview for the user: VideoHub `hub_live` if its tools are

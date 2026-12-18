@@ -29,6 +29,14 @@ function easeOutCubic(x) {
   return 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 }
 
+function heroPop(lt, dur, instantFrame0) {
+  const p = Math.min(1, Math.max(0, lt / Math.max(0.01, dur)));
+  if (instantFrame0) {
+    return 0.84 + 0.16 * easeOutBack(p);
+  }
+  return lt < dur ? easeOutBack(p) : 1;
+}
+
 function addStudioLighting(scene, opts = {}) {
   const hemi = new THREE.HemisphereLight(0xfff5e4, 0x2a1d32, 1.05);
   scene.add(hemi);
@@ -118,7 +126,7 @@ const PRESETS = {
 
     return (lt, dur) => {
       const p = Math.min(1, Math.max(0, lt / Math.max(0.01, dur)));
-      const pop = lt < 0.45 ? easeOutBack(lt / 0.45) : 1;
+      const pop = heroPop(lt, 0.42, Boolean(opts.instantFrame0));
       group.scale.setScalar(pop);
       group.rotation.y = lt * 1.15;
       ring.rotation.z = p * Math.PI * 2;
@@ -162,7 +170,8 @@ const PRESETS = {
     return (lt) => {
       bars.forEach((b) => {
         const local = Math.max(0, lt - b.delay);
-        const hScale = Math.max(0.02, b.targetH * easeOutCubic(local / 0.55));
+        const frac = opts.instantFrame0 ? (0.45 + 0.55 * easeOutCubic(local / 0.5)) : easeOutCubic(local / 0.55);
+        const hScale = Math.max(0.02, b.targetH * frac);
         b.mesh.scale.y = hScale;
         b.mesh.position.y = baseY + hScale / 2;
       });
@@ -214,7 +223,7 @@ const PRESETS = {
     scene.add(group);
 
     return (lt) => {
-      const pop = lt < 0.4 ? easeOutBack(lt / 0.4) : 1;
+      const pop = heroPop(lt, 0.4, Boolean(opts.instantFrame0));
       group.scale.setScalar(pop);
       group.rotation.y = lt * 0.55;
       orbitGroups.forEach((o) => {
@@ -262,7 +271,7 @@ const PRESETS = {
     scene.add(group);
 
     return (lt) => {
-      const pop = lt < 0.45 ? easeOutBack(lt / 0.45) : 1;
+      const pop = heroPop(lt, 0.42, Boolean(opts.instantFrame0));
       const pulse = 1 + Math.sin(lt * 3.8) * 0.035;
       group.scale.setScalar(pop * pulse);
       group.rotation.y = lt * 0.85;
@@ -316,7 +325,7 @@ const PRESETS = {
     scene.add(group);
 
     return (lt) => {
-      const pop = lt < 0.45 ? easeOutBack(lt / 0.45) : 1;
+      const pop = heroPop(lt, 0.42, Boolean(opts.instantFrame0));
       group.scale.setScalar(pop);
       group.rotation.y = Math.sin(lt * 1.4) * 0.45;
       group.position.y = Math.cos(lt * 2.0) * 0.1;
@@ -380,7 +389,7 @@ const PRESETS = {
     scene.add(group);
 
     return (lt) => {
-      const pop = lt < 0.4 ? easeOutBack(lt / 0.4) : 1;
+      const pop = heroPop(lt, 0.4, Boolean(opts.instantFrame0));
       group.scale.setScalar(pop);
       group.rotation.y = lt * 1.4;
       group.position.y = Math.sin(lt * 2.4) * 0.14;

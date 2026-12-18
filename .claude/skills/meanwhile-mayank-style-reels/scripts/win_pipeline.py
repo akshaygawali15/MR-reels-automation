@@ -53,13 +53,27 @@ def cmd_check(_args):
         print(f"{k:<24} {st:<10} {detail}")
 
 
-def master_voiceover(src_path: str, out_mp3: str, target_lufs: float = -12.0, target_tp: float = -1.5):
-    """Master raw speech for mobile/outdoor Shorts clarity: highpass, presence EQ, compression, and -12 LUFS loudnorm."""
+def master_voiceover(
+    src_path: str,
+    out_mp3: str,
+    target_lufs: float = -12.0,
+    target_tp: float = -1.5,
+    trim_silence: bool = True,
+):
+    """Master raw speech for mobile/outdoor Shorts clarity: trim dead lead-in, EQ, compression, and -12 LUFS loudnorm."""
     out_p = Path(out_mp3).resolve()
     out_p.parent.mkdir(parents=True, exist_ok=True)
     tmp_wav = out_p.with_name(out_p.stem + "_pre.tmp.wav")
+    trim_prefix = (
+        "silenceremove=start_periods=1:start_duration=0.04:start_threshold=-42dB:start_silence=0.05,"
+        "areverse,"
+        "silenceremove=start_periods=1:start_duration=0.10:start_threshold=-42dB:start_silence=0.08,"
+        "areverse,"
+        if trim_silence
+        else ""
+    )
     pre_af = (
-        "aformat=sample_fmts=fltp:sample_rates=48000,"
+        f"aformat=sample_fmts=fltp:sample_rates=48000,{trim_prefix}"
         "highpass=f=85,"
         "equalizer=f=2800:width_type=o:width=1.4:g=2.5,"
         "equalizer=f=5500:width_type=o:width=1.5:g=1.5,"
@@ -89,7 +103,13 @@ def master_voiceover(src_path: str, out_mp3: str, target_lufs: float = -12.0, ta
 
 
 def cmd_vo_master(args):
-    master_voiceover(args.in_audio, args.out_mp3, float(args.lufs), float(args.tp))
+    master_voiceover(
+        args.in_audio,
+        args.out_mp3,
+        float(args.lufs),
+        float(args.tp),
+        trim_silence=not getattr(args, "no_trim", False),
+    )
     ev = subprocess.run(["ffmpeg", "-hide_banner", "-i", args.out_mp3, "-af", "ebur128=peak=true", "-f", "null", "-"],
                         capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
     for ln in ev.splitlines()[-10:]:
@@ -123,7 +143,7 @@ def cmd_new(args):
         if getattr(args, "no_vo_master", False):
             shutil.copy2(vo_raw, vo_out)
         else:
-            master_voiceover(str(vo_raw), str(vo_out))
+            master_voiceover(str(vo_raw), str(vo_out), trim_silence=not getattr(args, "no_trim", False))
         if dur is None:
             dur = round(ffprobe_duration(str(vo_out)) + 0.03, 2)
     if dur is None:
@@ -445,6 +465,7 @@ def main():
     p_new.add_argument("--audio", default="")
     p_new.add_argument("--duration", default="")
     p_new.add_argument("--no-vo-master", action="store_true")
+    p_new.add_argument("--no-trim", action="store_true", help="Skip automatic opening/trailing silence trim")
     p_new.set_defaults(func=cmd_new)
 
     p_vm = sub.add_parser("vo-master")
@@ -452,6 +473,7 @@ def main():
     p_vm.add_argument("out_mp3")
     p_vm.add_argument("--lufs", default="-12.0")
     p_vm.add_argument("--tp", default="-1.5")
+    p_vm.add_argument("--no-trim", action="store_true", help="Skip automatic opening/trailing silence trim")
     p_vm.set_defaults(func=cmd_vo_master)
 
     p_tr = sub.add_parser("transcribe")

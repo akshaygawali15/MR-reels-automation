@@ -44,14 +44,21 @@ SAMPLE_PLAN = {
                     "id": "pMap",
                     "src": "maharashtra_map.png",
                     "left": 180,
-                    "top": 820,
+                    "top": 830,
                     "width": 720,
-                    "anim": "drop",
-                    "start": 0.12,
-                    "rot": -4,
-                    "dur": 0.42,
+                    "anim": "snap",
+                    "start": 0.0,
+                    "rot": -3,
+                    "dur": 0.34,
                 }
             ],
+            "hook_badge": {
+                "id": "badgeA",
+                "text": "ALERT • 2026",
+                "left": 97,
+                "top": 635,
+                "start": 0.0,
+            },
             "cam_moves": [
                 {"type": "drift", "t0": 0.0, "t1": 2.0, "x": 540, "y": 1240, "s0": 1.0, "s1": 1.05},
                 {"type": "look", "t": 2.0, "x": 540, "y": 1180, "s": 1.24, "dur": 0.45, "ease": "expo.out"},
@@ -87,7 +94,7 @@ SAMPLE_PLAN = {
         },
     ],
     "titles": [
-        {"id": "T1", "l1": "महाराष्ट्रासाठी", "l2": "मोठी बातमी!", "color": "gold", "t_in": 0.15, "t_l2": 0.95, "t_out": 2.95},
+        {"id": "T1", "l1": "महाराष्ट्रासाठी", "l2": "मोठी बातमी!", "color": "gold", "t_in": 0.0, "t_l2": 0.75, "t_out": 2.95, "instant": True},
         {"id": "T2", "l1": "आकडेवारी पहा", "l2": "57% यशस्वी!", "color": "lime", "t_in": 3.25, "t_l2": 3.95, "t_out": None},
     ],
     "sfx": [
@@ -177,6 +184,8 @@ def _anim_prop_js(p: dict) -> str:
     st = float(p.get("start", 0.0))
     dur = float(p.get("dur", 0.42))
     rot = float(p.get("rot", 0.0))
+    if anim == "snap":
+        return f'snap("{sel}", {st:.2f}, {rot:.2f}, {dur:.2f});'
     if anim == "drop":
         return f'drop("{sel}", {st:.2f}, {rot:.2f}, {dur:.2f});'
     if anim == "pop":
@@ -296,6 +305,24 @@ def build_html(plan: dict, reel_dir: Path, vault_dir: Path | None) -> str:
                     js_lines.append(f'tl.fromTo("#{ar["id"]}_head", {{ scale: 0, opacity: 0, transformOrigin: "50% 50%" }}, {{ scale: 1, opacity: 1, duration: 0.15, ease: "back.out(3)" }}, {ast + adur:.2f});')
             inner.append('  <svg style="position:absolute; inset:0; width:1080px; height:1920px; overflow:visible;" viewBox="0 0 1080 1920">\n' + "\n".join(svg_items) + "\n  </svg>")
 
+        hb = sc.get("hook_badge")
+        if hb:
+            hb_id = hb.get("id", f"badge_{sid}")
+            hb_st = float(hb.get("start", st))
+            hb_bg = html.escape(hb.get("bg", "#D91E36"))
+            hb_col = html.escape(hb.get("color", "#FFF8E7"))
+            hb_bd = html.escape(hb.get("border", "#FCBE51"))
+            hb_rot = float(hb.get("rot", -2.0))
+            inner.append(
+                f'  <div class="hook-badge" id="{html.escape(hb_id)}" '
+                f'style="left:{int(hb.get("left", 97))}px; top:{max(610, int(hb.get("top", 635)))}px; '
+                f'background:{hb_bg}; color:{hb_col}; border-color:{hb_bd};">{html.escape(hb.get("text", ""))}</div>'
+            )
+            js_lines.append(
+                f'tl.fromTo("#{hb_id}", {{ scale: 0.85, rotation: {hb_rot:.2f}, opacity: 1 }}, '
+                f'{{ scale: 1.05, rotation: {hb_rot:.2f}, duration: 0.24, yoyo: true, repeat: 1, ease: "back.out(2)" }}, {hb_st:.2f});'
+            )
+
         th_items = sc.get("three3d") or []
         if isinstance(th_items, dict):
             th_items = [th_items]
@@ -308,6 +335,9 @@ def build_html(plan: dict, reel_dir: Path, vault_dir: Path | None) -> str:
             th_t = int(th.get("top", 640))
             th_w = int(th.get("width", 900))
             th_h = int(th.get("height", 900))
+            th_opts = dict(th.get("options", {}))
+            if th_st <= 0.05 and "instantFrame0" not in th_opts:
+                th_opts["instantFrame0"] = True
             inner.append(
                 f'  <canvas class="three-layer clip" id="{html.escape(th_id)}" data-start="{th_st:.2f}" data-duration="{th_dur:.2f}" '
                 f'style="position:absolute; left:{th_l}px; top:{th_t}px; width:{th_w}px; height:{th_h}px; pointer-events:none;"></canvas>'
@@ -319,7 +349,7 @@ def build_html(plan: dict, reel_dir: Path, vault_dir: Path | None) -> str:
                 "end": th_en,
                 "width": th_w,
                 "height": th_h,
-                "options": th.get("options", {}),
+                "options": th_opts,
             })
 
         ph = sc.get("phone_screen")
@@ -335,8 +365,10 @@ def build_html(plan: dict, reel_dir: Path, vault_dir: Path | None) -> str:
                 f'{ring_html}</div>'
             )
             pst = float(ph.get("start", st + 0.15))
-            js_lines.append(f'tl.fromTo("#{ph["id"]}", {{ y: 950, opacity: 0 }}, {{ y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }}, {pst:.2f});')
-            js_lines.append(f'tl.fromTo("#{ph["id"]}_ring", {{ scale: 0.7, opacity: 0 }}, {{ scale: 1, opacity: 1, duration: 0.35, ease: "back.out(2)" }}, {pst + 0.45:.2f});')
+            rise_dur = 0.30 if ph.get("compact") else 0.45
+            ring_delay = 0.32 if ph.get("compact") else 0.45
+            js_lines.append(f'tl.fromTo("#{ph["id"]}", {{ y: 950, opacity: 0 }}, {{ y: 0, opacity: 1, duration: {rise_dur:.2f}, ease: "expo.out" }}, {pst:.2f});')
+            js_lines.append(f'tl.fromTo("#{ph["id"]}_ring", {{ scale: 0.7, opacity: 0 }}, {{ scale: 1, opacity: 1, duration: 0.30, ease: "back.out(2)" }}, {pst + ring_delay:.2f});')
 
         inner_block = "\n".join(inner)
         if sc.get("shake_wrap", True):
@@ -391,8 +423,11 @@ def build_html(plan: dict, reel_dir: Path, vault_dir: Path | None) -> str:
             f'  <div class="{cls}" id="{tid}"><div class="l1">{l1}</div>'
             f'<div class="l2-glow g-{col}"><div class="l2-mask"><div class="l2"{l2_style}>{l2}</div></div></div></div>'
         )
+        t_in = float(t["t_in"])
         t_out_js = f"{float(t['t_out']):.2f}" if t.get("t_out") is not None else "null"
-        js_lines.append(f'title("#{tid}", {float(t["t_in"]):.2f}, {float(t["t_l2"]):.2f}, {t_out_js});')
+        is_instant = bool(t.get("instant", t_in <= 0.05))
+        instant_js = "true" if is_instant else "false"
+        js_lines.append(f'title("#{tid}", {t_in:.2f}, {float(t["t_l2"]):.2f}, {t_out_js}, {instant_js});')
 
     audio_tags = []
     if (aud_dir / "voiceover.mp3").exists():
@@ -478,6 +513,9 @@ html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: #120b
 .pin {{ position: absolute; left: 290px; top: -22px; width: 44px; height: 44px; border-radius: 50%;
        background: radial-gradient(circle at 35% 35%, #ff8a8a, #d0182b 55%, #7a0613); box-shadow: 0 8px 10px rgba(0,0,0,.45); }}
 .spot {{ position: absolute; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(255,226,140,.55), rgba(255,200,80,0)); }}
+.hook-badge {{ position: absolute; display: inline-block; padding: 10px 26px; border-radius: 14px; font-family: "Khand", "Anton", sans-serif;
+              font-size: 46px; font-weight: 700; letter-spacing: .04em; line-height: 1.1; color: #FFF8E7; background: #D91E36;
+              border: 3px solid #FCBE51; box-shadow: 0 12px 24px rgba(0,0,0,.45); transform: rotate(-2deg); pointer-events: none; }}
 
 .phone-frame {{ position: absolute; padding: 14px; background: #141418; border-radius: 38px;
                 box-shadow: 0 28px 50px rgba(0,0,0,.65), inset 0 0 0 2px rgba(255,255,255,.12); opacity: 0; }}
@@ -541,6 +579,11 @@ function drop(sel, t, rot, dur) {{
   tl.fromTo(sel + " img", {{ filter: "blur(6px)" }}, {{ filter: "blur(0px)", duration: dur, ease: "power4.in" }}, t);
   tl.fromTo(sel, {{ scaleY: 0.86, scaleX: 1.06 }}, {{ scaleY: 1, scaleX: 1, duration: 0.16, ease: "power2.out" }}, t + dur);
 }}
+function snap(sel, t, rot, dur) {{
+  dur = dur || 0.34;
+  tl.fromTo(sel, {{ scale: 0.88, rotation: rot || 0, opacity: 1 }}, {{ scale: 1.04, rotation: 0, duration: dur, ease: "back.out(1.7)" }}, t);
+  tl.to(sel, {{ scale: 1, duration: 0.18, ease: "power2.out" }}, t + dur);
+}}
 function roll(sel, idx, t, dur) {{
   tl.set(sel, {{ filter: "blur(4px)" }}, t);
   tl.to(sel, {{ y: -idx * ROW, duration: dur, ease: "power3.out" }}, t);
@@ -549,8 +592,16 @@ function roll(sel, idx, t, dur) {{
 function draw(sel, t, dur, ease) {{ tl.set(sel, {{ opacity: 1 }}, t); tl.to(sel, {{ strokeDashoffset: 0, duration: dur, ease: ease || "power2.inOut" }}, t); }}
 function title(id, tIn, tL2, tOut, instant) {{
   tl.set(id, {{ opacity: 1 }}, tIn);
-  if (!instant) tl.from(id + " .l1", {{ opacity: 0, y: 8, duration: 0.2, ease: "power2.out" }}, tIn);
-  tl.fromTo(id + " .l2", {{ yPercent: 140, opacity: 0, filter: "blur(8px)" }}, {{ yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power3.out" }}, tL2);
+  if (instant) {{
+    tl.set(id + " .l1", {{ opacity: 1, y: 0 }}, tIn);
+    tl.set(id + " .l2", {{ opacity: 1, yPercent: 0, filter: "blur(0px)" }}, tIn);
+    if (tL2 > tIn + 0.05) {{
+      tl.fromTo(id + " .l2", {{ scale: 1, transformOrigin: "0% 50%" }}, {{ scale: 1.05, duration: 0.14, yoyo: true, repeat: 1, ease: "power2.out" }}, tL2);
+    }}
+  }} else {{
+    tl.from(id + " .l1", {{ opacity: 0, y: 8, duration: 0.2, ease: "power2.out" }}, tIn);
+    tl.fromTo(id + " .l2", {{ yPercent: 140, opacity: 0, filter: "blur(8px)" }}, {{ yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power3.out" }}, tL2);
+  }}
   if (tOut) tl.to(id, {{ opacity: 0, duration: 0.12 }}, tOut);
 }}
 
@@ -584,6 +635,7 @@ function shake(cam, t, px, dur) {{
 
 tl.set({{}}, {{}}, END);
 tl.eventCallback("onUpdate", () => {{ if (window.MM3D_SEEK) window.MM3D_SEEK(tl.time()); }});
+tl.seek(0);
 window.__timelines["main"] = tl;
 </script>{three_module_block}
 </body>
@@ -615,10 +667,10 @@ def main():
                 "start": 0.0,
                 "end": 3.2,
                 "left": 90,
-                "top": 650,
+                "top": 720,
                 "width": 900,
-                "height": 900,
-                "options": {"color": "#1c6e8c", "wireColor": "#fcbe51", "ringColor": "#71fafd"},
+                "height": 840,
+                "options": {"color": "#1c6e8c", "wireColor": "#fcbe51", "ringColor": "#71fafd", "instantFrame0": True},
             }
             plan_out["scenes"][1]["counters"] = []
             plan_out["scenes"][1]["cards"][0]["top"] = 1380

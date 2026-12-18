@@ -50,14 +50,12 @@ check each item again before showing the video.
 - **Don't put a tick or cross on top of the thing it marks.** It goes below it (one per item: a tick under the
   food *and* one under the chai).
 
-### Things showing up before their moment
-- **Don't let a prop sit just above the frame before it drops.** A drop that starts at `y: -1500` left bowls
-  and a padlock peeking in at the top. Start drops at least `-(top + height + 200)` above (V4 uses `-2300`),
-  or hide them with `opacity: 0` until they fall.
+### Things showing up before their moment vs. Frame 0 Hero Exception
+- **Zero-Empty Frame 0 (`0.00 s` Hook Gate):** Never leave Frame 0 (`0.00–0.45 s`) as an empty backdrop waiting for a prop to fall from `-2300 px` or waiting `1+ s` for Title Line 2! For Scene 1 (`sA`), use `anim: "snap"` (`t = 0.00 s`), or `Three.js` `instantFrame0: true`, PLUS `title(..., true)` (`instant: true`) so BOTH Line 1 and colorful Line 2 (and optional `.hook-badge`) are visible right at `t = 0.00 s` for mute Shorts scrollers.
+- **After Frame 0, hide what hasn't started yet.** From Scene 2 onward, drops must start far above (`-2300 px`) or stay `opacity: 0` until they enter so nothing peeks in early.
 - **Don't leave a slide-in card parked at the frame edge.** The evidence card showed at the bottom before its
   entrance: start it at `opacity: 0` and far enough away.
-- **Don't let a draw-on stroke or a hidden title show early.** A round-cap stroke shows a dot before it draws,
-  and a masked Line 2 shows a thin coloured line. Both stay at `opacity: 0` until their entrance (Layout rules above).
+- **Don't let a draw-on stroke or a hidden non-instant title show early.** A round-cap stroke shows a dot before it draws, and a masked Line 2 (`instant=false`) shows a thin coloured line. Both stay at `opacity: 0` until their entrance.
 
 ### Camera
 - **Don't zoom the camera out below `scale: 1`.** It showed black edges around the plate. To show more, place
@@ -108,7 +106,6 @@ check each item again before showing the video.
 ### Workflow
 - **Don't pipe `hyperframes check` into `head`.** That cuts it off before it saves its report. Send its output
   to a file and read the JSON. Mark rolling counter digits `data-layout-ignore` (they are hidden on purpose).
-- **Don't render to check a fix.** Check fixes with `npx hyperframes snapshot --at <times>`. Draft renders only
-  go to a scratch folder for the motion gate; the real render happens once, when the user asks.
+- **Don't render to check a fix.** Check the opening hook (`0.0,0.25,1.20`) and edited timestamps with `npx hyperframes snapshot --at <times>`. Verify **Hook Gate**: if a viewer is on mute and only sees Frame 0 (`0.0 s`), does the prop/3D model + instant 2-line title stop the scroll immediately? Reserve full `hyperframes check` for pre-render and render once when the user asks.
 - **Don't overwrite an earlier version.** Each attempt gets a new name (`…_v4.mp4`), copied from VideoHub's
   output into the delivery folder.
