@@ -35,7 +35,7 @@ def cmd_check(_args):
     for name in ("ffmpeg", "ffprobe", "node", "npx"):
         p = shutil.which(name)
         checks.append((name, "OK" if p else "MISSING", p or "not on PATH"))
-    for mod in ("PIL", "numpy", "scipy", "torch", "transformers", "soundfile"):
+    for mod in ("PIL", "numpy", "scipy", "torch", "torchvision", "transformers", "timm", "einops", "kornia", "soundfile"):
         try:
             __import__(mod)
             extra = ""
@@ -45,8 +45,13 @@ def cmd_check(_args):
             checks.append((f"python:{mod}", "OK", extra))
         except Exception:
             checks.append((f"python:{mod}", "MISSING", "pip install needed" if mod in ("PIL", "numpy") else "optional"))
+    biref_cache = os.environ.get("MM_BIREFNET_CACHE", "").strip() or (r"H:\mm_models\hf_cache" if os.path.exists("H:\\") else "")
+    biref_hit = False
+    if biref_cache and (Path(biref_cache) / "models--ZhengPeng7--BiRefNet-V2-DIS5K").exists():
+        biref_hit = True
+    checks.append(("birefnet-v2-dis5k", "OK" if biref_hit else "ON_DEMAND", biref_cache or "default HF cache"))
     for name, val in [("rembg", shutil.which("rembg")), ("whisper-cli", shutil.which("whisper-cli"))]:
-        checks.append((name, "OK" if val else "OPTIONAL", val or "color cutout / CUDA transformers fallback ready"))
+        checks.append((name, "OK" if val else "OPTIONAL", val or "BiRefNet-V2 / color cutout / CUDA transformers ready"))
     print("MM-Reels Cross-Platform Setup Check")
     print("-" * 56)
     for k, st, detail in checks:
@@ -441,6 +446,18 @@ def cmd_audio_remix(args):
     print(f"audio-remix finished in {dt:.2f} s -> {out_mp4}")
 
 
+def cmd_cutout(args):
+    cutout_py = Path(__file__).resolve().parent / "cutout.py"
+    cmd = [sys.executable, str(cutout_py), args.src, args.dst, "--mode", args.mode]
+    if args.all:
+        cmd.append("--all")
+    if args.prefix:
+        cmd.extend(["--prefix", args.prefix])
+    if args.check:
+        cmd.append("--check")
+    run(cmd)
+
+
 def cmd_contact_sheet(args):
     dur = ffprobe_duration(args.video)
     prefix = args.prefix or str(Path(args.video).with_suffix("")) + "_sheet"
@@ -510,6 +527,15 @@ def main():
     p_ar.add_argument("--lufs", default="-12")
     p_ar.add_argument("--tp", default="-1")
     p_ar.set_defaults(func=cmd_audio_remix)
+
+    p_cut = sub.add_parser("cutout")
+    p_cut.add_argument("src")
+    p_cut.add_argument("dst")
+    p_cut.add_argument("--mode", choices=["auto", "birefnet", "rembg", "color"], default="auto")
+    p_cut.add_argument("--all", action="store_true")
+    p_cut.add_argument("--prefix", default="")
+    p_cut.add_argument("--check", action="store_true")
+    p_cut.set_defaults(func=cmd_cutout)
 
     p_cs = sub.add_parser("contact-sheet")
     p_cs.add_argument("video")

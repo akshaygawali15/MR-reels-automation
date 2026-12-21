@@ -79,9 +79,7 @@ check each item again before showing the video.
   the "60%" figure got no card because no study was given.
 
 ### Images and cut-outs
-- **Don't trust rembg on pale objects or flat sheets.** It made a light wooden tray half see-through and threw
-  away a map's paper and sea. For those, cut by colour distance from the grey background, fill the holes, and
-  feather the edge: `scripts/cutout.py IN OUT --mode color --check`.
+- **Prefer local GPU `BiRefNet-V2-DIS5K` in batch (`--all`), and keep `--mode color` as fallback for pale objects or flat sheets.** Use `python scripts/cutout.py IN_DIR OUT_DIR --all --check` (or `win_pipeline.py cutout IN_DIR OUT_DIR --all --check`) so `ZhengPeng7/BiRefNet-V2-DIS5K` loads once (`~1.4 s` from `H:\mm_models\hf_cache`) and cuts every prop in `~0.4 s` on CUDA with razor-sharp hair/needle edges. If an older `rembg` pass or a very pale wooden tray / flat map sheet turns semi-transparent or loses interior paper, re-cut that single prop by colour distance from the grey background with hole-fill and edge feather: `scripts/cutout.py IN OUT --mode color --check`.
 - **Don't assume two generated "states" line up.** The red map was drawn on a different sheet from the plain
   one. Make one state from the other (recolour the red land back to beige), or measure the offset and shift
   one before stacking (the closed padlock needed 6×12 px).

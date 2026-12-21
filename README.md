@@ -1,7 +1,7 @@
 # MM Style Reels: AI agent skill
 
 Make 9:16 tactile science / myth-buster reels (the "chai video" style) with an AI agent, free and local
-(HyperFrames, rembg, whisper.cpp, ffmpeg). Works with **Claude, Gemini CLI, Antigravity, Codex** and any agent that
+(HyperFrames, BiRefNet-V2-DIS5K / rembg, whisper, ffmpeg). Works with **Claude, Gemini CLI, Antigravity, Codex** and any agent that
 reads `AGENTS.md`. By Grow With AST.
 
 ## Where it runs (read this first)
