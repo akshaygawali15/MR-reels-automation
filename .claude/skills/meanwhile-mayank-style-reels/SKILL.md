@@ -160,10 +160,15 @@ Everything is free and local. Run scripts from the skill folder (paths below are
    - **Mandatory Hook Gate (`0–3 s` Mute Scroller Test):** Run `npx hyperframes snapshot --at 0.0,0.25,1.20 --no-end` and inspect visually: Frame `0.0 s` MUST already display the hero prop (`snap` or 3D `instantFrame0`), full 2-line hook title (`instant: true`), and clear `hook_badge` if used — never empty paper!
    - After minor timecoded edits (`"at 1:02..."`), inspect only the changed second via `npx hyperframes snapshot --at <sec>` to save time; run full `npx hyperframes check --json > check.json` (UTF-8 `.hyperframes/artifacts/checks/*.json`) once right before final render.
    - Go through `references/mistakes_and_layout.md` item by item.
-8. **Review, then render once.** Open the live preview for the user: VideoHub `hub_live` if its tools are
+8. **Review, then render once + Post-Render YouTube Launch Pack.** Open the live preview for the user: VideoHub `hub_live` if its tools are
    available (AST_BTS, §6), otherwise `npx hyperframes preview` in the reel folder (it opens in the browser; tell
    the user to write notes as "at 0:12, …"). Wait for notes, fix them in code, mark them done. Render only when the user asks. Then:
    `"$MMPY" scripts/qc_motion.py <render>.mp4` (must PASS), `scripts/contact_sheet.sh <render>.mp4` (or `win_pipeline.py contact-sheet`), and `win_pipeline.py loudnorm <render>.mp4 <final>.mp4` (`-12.0 LUFS` / `-1.0 dBTP` for clear outdoor mobile Shorts playback, with mastered VO `vo-master` and SFX at `0.10–0.16`). For post-render audio/SFX level adjustments without changing video frames, use `win_pipeline.py audio-remix <reel_dir> <render>.mp4 <final>.mp4` (`~5 s`, `-c:v copy`).
+   - **Mandatory Post-Render Launch Pack (`e5cdc125` Telemetry Standard):** Immediately after render + `asset_vault.py sync-reel`, research live web/Google Trends and deliver:
+     1. **Title (standalone clean lines, zero labels/numbers):** `[Marathi Money/Family-Safety/Rule Hook + Number] | [English Search Keyword] #shorts` (`<= 85–90` chars, single lowercase viral-pattern tag `#shorts` + optional `#shorts #marathi` variant).
+     2. **Description:** Search-friendly summary + official sources/disclaimers (keep citations out of Pinned Comment) + WhatsApp Family-Share trigger + **ALL hashtags strictly lowercase (`small letters`)**.
+     3. **Best AI Thumbnail Generation Prompt:** Ready-to-paste vertical `9:16` dark high-contrast studio prompt with `2–3` focal elements, `3–5` safe-zone text words, and zero clutter (plus matching `0.00–0.25 s` Shorts cover frame cue).
+     4. **Tags (`<= 500` chars):** Comma-separated English + spelling-variant + Devanagari Marathi + Romanized Marathi search terms, paired with a quick 1-keystroke Marathi `1 / 2` Pinned Comment Poll.
 
 `source ~/.mm-reels/env.sh` puts Node 22 first for the HyperFrames CLI. Render locally only
 (`npx hyperframes render --output <reel>/<topic>_v1.mp4 --fps 30` in the reel folder, or `hub_render` in AST_BTS), never in the cloud.

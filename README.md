@@ -27,7 +27,7 @@ The render needs Chrome, ffmpeg, Node 22 and Python, so it must run on a compute
 - **Outdoor YouTube Shorts Audio Balance:** `vo-master` applies highpass, presence EQ (`2.8 kHz`), compression, and `-12.0 LUFS` loudness; SFX stay subtle (`0.10–0.16`) and final renders master to `-12.0 LUFS / -1.0 dBTP`.
 - **Mixed Marathi + English Titles:** Bundled `Khand-Bold.ttf` (`442` Devanagari + Latin glyphs), `.title.mr` CSS, and `fit_titles.py --font khand`.
 - **Persistent Asset Vault & Free/Pixabay Downloader (`scripts/asset_vault.py`):** Stores reusable PNGs, backdrops, and SFX in a user-selected directory (e.g. `H:\mm_assets_vault`) with auto-rebuilt previews, `sync-reel` MD5 deduplication, zero-key Wikimedia SVG->PNG/audio download (`fetch-free`), and optional `PIXABAY_API_KEY`.
-- **Full Agent SOP (`MM_REELS_WORKFLOW_SOP.md`):** Step-by-step new-chat startup protocol including mandatory YouTube Launch Pack (Thumbnail, Title, Description, Tags).
+- **Full Agent SOP (`MM_REELS_WORKFLOW_SOP.md`):** Step-by-step new-chat startup protocol including mandatory post-render YouTube Launch Pack (viral-tagged clean Titles, Description with all-lowercase hashtags, Best AI Thumbnail Prompt, bilingual Tags, and `1/2` Pinned Poll).
 
 ## Install
 
