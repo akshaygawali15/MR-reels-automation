@@ -4,9 +4,11 @@
 Measures how much the PICTURE moves (top 31% = title zone is ignored) in every
 2-second window. A slideshow (one still image per scene with a slow zoom) fails.
 
-Calibrated 2026-11-23 on the files in this project:
-  generated V2 (chai demo) : median 1.75, still windows 37%  -> FAIL
-  ref_01 / 03 / 07 / 10     : median 9.4-12.9, still windows 0-3% -> PASS
+Calibrated 2026-11-23 and upgraded 2026-12-21 from 18 Marathi Factopedia Shorts:
+  generated V2 (chai demo)     : median 1.75, still windows 37% -> FAIL
+  Dec 18-21 low-energy renders : shatkoni_v1 6.02, cyber_v1 6.09, fasttag_v1 6.36, relway_v1 6.74 -> FAIL under new floor
+  top-energy channel renders   : creditscore_v1 8.92, anti_drone_v1 9.04, gas_v1 9.22, whatsapp_v1 9.65 -> PASS
+  ref_01 / 03 / 07 / 10        : median 9.4-12.9, still windows 0-3% -> PASS
 
 Usage:  python3 qc_motion.py VIDEO.mp4 [VIDEO2.mp4 ...]
 Needs:  ffmpeg on PATH, numpy.
@@ -15,9 +17,9 @@ import subprocess, sys
 import numpy as np
 
 W, H, FPS = 90, 160, 5          # tiny grey frames, 5 per second
-MEDIAN_MIN = 6.0                # median motion per 2 s window must be at least this
+MEDIAN_MIN = 8.0                # median motion per 2 s window must be at least this (upgraded from 6.0)
 STILL_LEVEL = 1.0               # a 2 s window below this counts as "still"
-STILL_MAX = 0.05                # at most 5% of windows may be still
+STILL_MAX = 0.03                # at most 3% of windows may be still (upgraded from 5%)
 
 
 def motion(path):

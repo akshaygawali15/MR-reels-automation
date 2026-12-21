@@ -4,10 +4,11 @@
 
 ## Sound
 
-- **Voice-first outdoor / YouTube Shorts balance:** Master raw voice-over with `win_pipeline.py vo-master` (highpass `85 Hz`, subtle `+2.5 dB` clarity EQ at `2.8 kHz`, gentle `3:1` speech compression, two-pass `-12.0 LUFS` / `-1.5 dBTP`) and keep `<audio id="vo" data-volume="1.0">`. Keep low ambient BGM bed at `0.08–0.10` ducked under voice, and keep SFX strictly subtle at **`0.10–0.16`** (so crisp accents are heard on headphones without overpowering speech on phone speakers outdoors).
+- **Voice-first outdoor / YouTube Shorts balance:** Master raw voice-over with `win_pipeline.py vo-master` (highpass `85 Hz`, subtle `+2.5 dB` clarity EQ at `2.8 kHz`, gentle `3:1` speech compression, two-pass `-12.0 LUFS` / `-1.5 dBTP`) and keep `<audio id="vo" data-volume="1.0">`. Keep low ambient BGM bed ducked `-22 to -26 dB` under voice (`0.12–0.14` base before sidechain), and keep tactile SFX at **`0.12–0.16`** (avoid `0.06–0.08`, which leaves mixes flat).
+- **Mandatory Vault Music (`Dark -> Calm`):** Check `H:\mm_assets_vault\music\bgm_dark.mp3` and `bgm_calm.mp3` (or user-supplied dark/calm tracks) and run `win_pipeline.py music-bed`. Do not silently render dry voice-only mixes unless the source WAV already carries baked-in music (`-music-10p`).
 - An SFX on **every physical event**: whoosh on whips and tilts, tick/clink on each landing coin or pot, paper
   slide on cards, thud on stamps and tiles, glass crack, door creak, low boom on subtle titles, clock ticks.
-- Master final rendered MP4 via `win_pipeline.py loudnorm` to **`-12.0 LUFS` / `-1.0 dBTP`** so it matches competitive outdoor YouTube Shorts loudness (`scripts/loudnorm.sh` defaults to `-14`, pass `-12` on mobile/Shorts targets).
+- Master final rendered MP4 via `win_pipeline.py loudnorm` to **`-12.0 LUFS` / `-1.0 to -1.5 dBTP`** and encode consistently at **`16–20 Mbps` H.264** (`scripts/loudnorm.sh` defaults to `-14`, pass `-12` on mobile/Shorts targets).
 
 ### Music follows the story: dark under the problem, calm under the fix (user's rule, V4, 2026-11-23)
 - **Problem part** (Pain → Poke, up to the line where the fix starts): a dark epic bed. V4 used

@@ -40,9 +40,7 @@ The render needs Chrome, ffmpeg, Node 22 and Python, so it must run on a compute
 ```powershell
 .\install.ps1           # Windows PowerShell
 ```
-Skill folder names: Claude `.claude/skills/`, Gemini CLI `.gemini/skills/`, Antigravity `.agent/skills/` (per project)
-or `~/.gemini/antigravity/skills/` (global). If your version of an agent looks elsewhere, copy
-`.claude/skills/meanwhile-mayank-style-reels/` to the folder it names.
+Skill folder names synced by `.\install.ps1`: Claude `~/.claude/skills/`, Gemini CLI `~/.gemini/skills/`, Antigravity `~/.gemini/antigravity/skills/` and `~/.gemini/config/skills/` (global), or `.agent/skills/` (per project). If your agent looks elsewhere, copy `.claude/skills/meanwhile-mayank-style-reels/` to that folder.
 
 ## Use it
 1. Open the repo (or any project, after `install`) in your agent.

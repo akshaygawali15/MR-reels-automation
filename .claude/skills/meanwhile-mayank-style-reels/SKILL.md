@@ -80,7 +80,7 @@ first unticked step.
 | `references/reference_reels.md` | What each of the 12 reference reels teaches, and where to look | When you need an idea for a beat |
 | `references/style_analysis.md`, `reference_gaps.md` | The first study of the style, and why the slideshow version failed | Background reading |
 | `assets/library/` | **Every plate and prop already made** (10 plates, 21 cut-out props, 7 old baked scenes, 24 uncut originals) with `CATALOG.md` and preview sheets | Workflow step 4, before asking for any image |
-| `scripts/` | `check_setup.sh` (check + install), `new_reel.sh`, `transcribe.sh`, `fit_titles.py`, `prep_plate.py`, `cutout.py`, `library_preview.py`, `music_bed.sh`, `qc_motion.py`, `contact_sheet.sh`, `loudnorm.sh` | At their workflow step |
+| `scripts/` | `win_pipeline.py` (native Windows check/new/vo-master/transcribe/cutout/music-bed/loudnorm/audio-remix/contact-sheet), `asset_vault.py`, `build_reel.py`, `cutout.py` (`BiRefNet-V2-DIS5K` batch GPU), `fit_titles.py` (`--font khand`), `prep_plate.py`, `qc_motion.py`, `library_preview.py`, plus `.sh` scripts | At their workflow step |
 | `assets/` | Anton font (OFL), grain, 4 world plates, 8 SFX made in code (`scripts/make_sfx.sh`), no music: the user brings their own (licences: `assets/LICENSES.md`) | Copied in by `new_reel.sh` |
 
 ---
@@ -103,10 +103,9 @@ The first attempt was 7 still pictures with a slow zoom: it played like a slides
    "tannin", ride the arrow from cause to effect, pull back on "57% log", shake on "lock").
    Plan it per phrase as `move → target (on "word")` with `references/camera_to_explain.md`.
 
-**Motion gate:** `"$MMPY" scripts/qc_motion.py out.mp4` must PASS (median picture motion per 2 s ≥ 6.0 with the
-title zone ignored, ≤ 5% still windows). 11 of the 12 reference reels pass (9.2–12.8 / 0–3%; ref_06 has 6% still);
-V4 scores 7.72 / 0%; the slideshow version 1.73 / 37%. The gate catches a slideshow; it does not prove the style, so rules 1–3 and the review
-still apply.
+**Motion gate:** `"$MMPY" scripts/qc_motion.py out.mp4` must PASS (median picture motion per 2 s >= **8.0** with the
+title zone ignored, <= **3%** still windows — upgraded from `6.0 / 5%` after 18-Short telemetry review showed strong
+retention reels scoring `8.9–12.8`, whereas `6.0–6.7` reels felt flat). The gate catches a slideshow; rules 1–3 and the review still apply.
 
 ## 2. Pacing
 
@@ -147,14 +146,10 @@ Everything is free and local. Run scripts from the skill folder (paths below are
    - **Step 4a (User Vault First):** Ask the user where their central Asset Vault lives (default `H:\mm_assets_vault`, based on their available storage) if not confirmed in this chat yet. Inspect `<vault>/ASSET_VAULT_CATALOG.md`, `asset_catalog.json`, and `_preview_vault_*.jpg` via `scripts/asset_vault.py list --vault <vault>`, AND inspect `assets/library/_preview_props.jpg`, `_preview_plates.jpg`, and `CATALOG.md`. Copy matching PNGs/backdrops/SFX cleanly (`asset_vault.py use ...`) before looking externally.
     - **Step 4b (Zero-Key Free Stock & Pixabay Before AI):** For every missing PNG cut-out or SFX, FIRST run `scripts/asset_vault.py fetch-free "<query>" --kind png|sfx --limit 6` (downloads CC0/Public-Domain transparent Wikimedia SVG->PNGs and audio with zero API key, plus queries `PIXABAY_API_KEY` if set and prints `https://pixabay.com/` browser search URLs). Check approved picks with the user, download via `--download 0 --vault <vault>`, and register them immediately.
     - **Step 4c (Three.js 3D Studio Presets Before AI):** Whenever a scene needs a spinning globe, 3D bar chart, molecule/atom, virus sphere, shield badge, stacking coins, or capsule bottle, prefer built-in seek-safe **Three.js (`v0.187.0`)** 3D WebGL scenes (`"three3d"` in `reel_plan.json`, documented in `references/threejs_guide.md`) before calling AI image generators — zero image-gen credits and real 3D PBR lighting + ground shadows.
-    - **Step 4d (AI / Code Fallback, GPU Cutout & Auto-Sync):** Only run AI image generators when neither the Vault, free stock, nor Three.js covers the object. Run `scripts/prep_plate.py` (`1080x1920`), batch-cut props on GPU with `scripts/cutout.py <in_dir> <out_dir> --all --check` (or `scripts/win_pipeline.py cutout <in_dir> <out_dir> --all --check`, which runs local CUDA **BiRefNet-V2-DIS5K** from `not-lain/background-removal` cached on `H:\mm_models\hf_cache` in `~0.4 s`/prop; use `--mode color` fallback only for pale wooden trays/flat sheets), and finish with `scripts/asset_vault.py sync-reel <reel_dir> --vault <vault>` (strips `P1_`/`B5_` prefixes, avoids MD5 duplicates, and auto-rebuilds `_preview_vault_*.jpg`).
+    - **Step 4d (AI / Code Fallback, Mandatory GPU `BiRefNet` Batch Cutout & Auto-Sync):** Only run AI image generators when neither the Vault, free stock, nor Three.js covers the object. Run `scripts/prep_plate.py` (`1080x1920`). For ALL props (including objects with enclosed holes/handles/cords/people), **always run local CUDA `BiRefNet-V2-DIS5K` (`not-lain/background-removal`, cached offline on `H:\mm_models\hf_cache`) FIRST in `--all` batch mode**: `win_pipeline.py cutout <in_dir> <out_dir> --all --check` (or `python scripts/cutout.py <in_dir> <out_dir> --all --check`, defaults to `--mode auto` -> `[birefnet]`, `~0.4 s`/prop with zero manual BFS flood-fill patches). **Do NOT default to `--mode color`!** Only pass `--mode color` on an individual flat pale wooden tray or paper map if `[birefnet]` erased interior pale areas. Finish with `scripts/asset_vault.py sync-reel <reel_dir> --vault <vault>` (strips `P1_`/`B5_` prefixes, avoids MD5 duplicates, and auto-rebuilds `_preview_vault_*.jpg`).
 5. **Build** `index.html` (1080x1920, 30 fps) from the beat sheet — **prefer writing a compact `2-3 KB` `reel_plan.json` and generating `index.html` with `scripts/build_reel.py build <reel> --vault <vault>`** (auto-validates titles, resolves vault assets, eliminates duplicate-media lint warnings, and adds soft `.pw-shadow` contact shadows), or customize directly from `templates/starter/index.html` + `examples/chai_v4/index.html`. Layer order inside a scene: plate → back props → `.pw-shadow` contact shadows → front props → hands → particles. Above all scenes: `#vig`, titles, `#overlay`. All randomness seeded. Before finalizing, reread `references/mistakes_and_layout.md`.
-6. **Music bed.** `scripts/music_bed.sh assets/music/bgm_dark_epic.mp3 assets/music/circle_lofi.mp3
-   <reel>/assets/audio/voiceover.mp3 <switch_s> <length_s> <reel>/assets/audio/bgm_mix.wav` (any other dark /
-   calm pair works; check the calm track's first 10 s for a quiet intro and pass its beat as CALM_START).
-   If the skill has no music (a shared copy) and the user has none, skip the bed: the reel runs on voice + SFX.
-   Add `<audio id="bgm" src="assets/audio/bgm_mix.wav" … data-volume="1.0">`. Send the user the `_preview.mp3`,
-   because the live preview plays only the voice.
+6. **Music bed (MANDATORY unless source WAV already carries baked-in `-music-10p`).** Check `H:\mm_assets_vault\music\`
+   for `bgm_dark.mp3` + `bgm_calm.mp3` (or user-supplied dark/calm tracks) and run `win_pipeline.py music-bed` / `scripts/music_bed.sh <dark> <calm> <reel>/assets/audio/voiceover.mp3 <switch_s> <length_s> <reel>/assets/audio/bgm_mix.wav` (ducked `-22 to -26 dB` under voice; check the calm track's first 10 s for a quiet intro and pass its beat as CALM_START). **Do not silently ship dry voiceover + quiet SFX**: if both vault music and user music are missing, ask the user for two royalty-free tracks before rendering. Keep tactile SFX at **`0.12–0.16`** (not `0.06–0.08`). Add `<audio id="bgm" src="assets/audio/bgm_mix.wav" … data-volume="1.0">`. Send `_preview.mp3` so the user can hear the music mix.
 7. **Hook Gate & Selective Checks (before showing preview or rendering).**
    - `npx hyperframes lint` must report `0` errors (`0` warnings with `build_reel.py`).
    - **Mandatory Hook Gate (`0–3 s` Mute Scroller Test):** Run `npx hyperframes snapshot --at 0.0,0.25,1.20 --no-end` and inspect visually: Frame `0.0 s` MUST already display the hero prop (`snap` or 3D `instantFrame0`), full 2-line hook title (`instant: true`), and clear `hook_badge` if used — never empty paper!
@@ -189,8 +184,32 @@ Everything is free and local. Run scripts from the skill folder (paths below are
   press "Send to Claude". Notes: `hub_notes` → fix the code → `hub_note_update`. Render only on request with
   `hub_render({project, mode: "full"})`; HyperFrames projects need no render script. Copy the render into the
   delivery folder under a new `_vN` name.
-- rembg is installed at `07_Scripts/rembg_venv/bin/rembg` (`export REMBG=…` for `cutout.py`). Whisper model:
-  `~/.whisper-models/ggml-large-v3-turbo-q5_0.bin`. More SFX and music: `02_Audio/Edit sound/`.
-- Scripts follow `08_Styles/00_SCRIPT_RULES.md` (Pain → Poke → Fix → Payoff → Recap → CTA). The music switch
-  sits on the first Fix line.
+- BiRefNet-V2-DIS5K runs locally on CUDA via `win_pipeline.py cutout` / `cutout.py` (`H:\mm_models\hf_cache`); legacy AST_BTS fallback `rembg` is at `07_Scripts/rembg_venv/bin/rembg`. Whisper model: `~/.whisper-models/ggml-large-v3-turbo-q5_0.bin`. More SFX and music: `02_Audio/Edit sound/`.
+- Scripts follow `08_Styles/00_SCRIPT_RULES.md` (Pain → Poke → Fix → Payoff → Recap → CTA). The music switch sits on the first Fix line.
 - `.hyperframes/credit-limit.json` stays `{"credits": 0}`; `media-use` only with `--local-only`. No captions unless asked.
+
+---
+
+## 7. Production & Telemetry Guardrails (Dec 2026 — 18-Short Telemetry Calibration)
+
+Apply these overrides whenever building Reels/Shorts for **Marathi Factopedia** (calibrated from 18 uploaded Shorts):
+
+1. **Tight `0–4 s` 3-Action Hook & `> 58 s` Runtime Alert (`Phase 1`):**
+   - Trim opening hook gaps aggressively to `0.10–0.14 s`, deliver **3 distinct prop/camera actions in the first 4 s** with instant Frame-0 hero visuals + bold `Khand-Bold` 2-line title by `0.00–0.05 s`, and do not let `S1` drag to `7–8 s`.
+   - If `clean_vo > 58.0 s`, stop at Phase 1 Gate and ask the user whether to trim filler lines or explicitly keep full duration (`<= 61 s` averaged `70.6%` APV vs `49.2%` at `62–80 s`).
+2. **NO Full-Screen `S2` Subscribe Scene Interrupt:**
+   - Do not cut away to a separate `2 s` `walnut_desk_top.jpg` phone-mockup scene for `"subscribe"`, which broke `7–9 s` retention (`63.06% -> 58.53%`).
+   - Instead, render the `1.0–1.2 s` early subscribe beat as a **compact floating pill/badge overlay directly over active story visuals** so Fact #1 starts by `5.0–5.5 s`.
+3. **Audio QA Hard-Stop Gate (`Phase 1`, Zero Leaked Errors):**
+   - Cut every spoken retake/false start before Phase 2.
+   - If a spoken line reverses a fact (fact-flip), trigger a **HARD STOP** and ask the user for a 1-line re-record before building visuals.
+   - For mispronounced technical terms, surface a clear corrected on-screen authoritative badge (`SATURATED FAT`, `FSSAI`, `OMBUDSMAN`) if the user skips re-recording.
+4. **Audio Mix, Bitrate & GPU Batch Cutout (`Phase 2–3`):**
+   - Enforce **GPU `BiRefNet-V2-DIS5K` batch cutout** (`win_pipeline.py cutout <in_dir> <out_dir> --all --check` / `cutout.py --all`) instead of `--mode color` + manual grey-pocket flood-fills (`--mode color` only if BiRefNet thins a flat pale tray/map).
+   - Enforce **Dark -> Calm BGM** (`H:\mm_assets_vault\music\bgm_dark.mp3` + `bgm_calm.mp3`, ducked `-22 to -26 dB`, skipped only for `-music-10p`), **SFX `0.12–0.16`**, **`-12.0 LUFS / -1.0 to -1.5 dBTP`**, **`16–20 Mbps` H.264**, and `qc_motion.py` **`median/2s >= 8.0`** / **`still <= 3%`**.
+5. **Post-Render YouTube Launch Pack Standards (`e5cdc125` Calibration):**
+   - **Title Options:** Standalone clean lines with zero labels/numbers and viral tag format (`[Marathi Hook + Number] | [English Keyword] #shorts`, plus optional `#shorts #marathi` variant), core hook in `45–55` chars, total `<= 85–90` chars.
+   - **Description:** High-search summary + official sources/disclaimers (keep citations out of Pinned Comment) + WhatsApp share nudge + **ALL hashtags strictly lowercase (`small letters`)**.
+   - **Best AI Thumbnail Prompt:** Full copy-paste `9:16` dark high-contrast studio prompt with `2–3` focal objects, `3–5` safe-zone overlay words, zero clutter + `0.20 s` frame cue.
+   - **Tags (`<= 500` chars):** Comma-separated English, spelling variants, Devanagari Marathi & Romanized Marathi searches.
+   - **Pinned Comment & Publish Guard:** Copy-paste 1-keystroke `1 / 2` Marathi Poll in Pinned Comment + `[PUBLISH GUARD]` warning for any corrected claims.
